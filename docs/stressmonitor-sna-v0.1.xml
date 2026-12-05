@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="stressmonitor-sna" version="0.1">
+  <name xml:lang="zh-Hant">StressMonitor SNA v0.1</name>
+  <documentation xml:lang="zh-Hant">Phase 0 領域語意、服務與責任網絡。元素 ID 對應 Markdown 與 IFD。</documentation>
+  <elements>
+    <element identifier="ST01" xsi:type="Stakeholder"><name xml:lang="zh-Hant">使用者</name><documentation xml:lang="zh-Hant">需要理解自身訊號的人。責任：授權與判讀趨勢。</documentation></element>
+    <element identifier="ST02" xsi:type="Stakeholder"><name xml:lang="zh-Hant">專案擁有人</name><documentation xml:lang="zh-Hant">負責產品範圍、宣稱與發布者。責任：核准 Phase 與 release gate。</documentation></element>
+    <element identifier="ST03" xsi:type="Stakeholder"><name xml:lang="zh-Hant">工程與品質團隊</name><documentation xml:lang="zh-Hant">建模、實作與取證團隊。責任：維護可追溯設計與驗證紀錄。</documentation></element>
+    <element identifier="DR01" xsi:type="Driver"><name xml:lang="zh-Hant">對近期生理狀態的理解</name><documentation xml:lang="zh-Hant">原始資料較難用於日常理解。責任：促成 What／Why／Trend。</documentation></element>
+    <element identifier="DR02" xsi:type="Driver"><name xml:lang="zh-Hant">敏感資料與不規則量測</name><documentation xml:lang="zh-Hant">健康隱私及樣本稀疏限制。責任：促成最小化與可用性透明。</documentation></element>
+    <element identifier="GO01" xsi:type="Goal"><name xml:lang="zh-Hant">可解讀的個人觀察</name><documentation xml:lang="zh-Hant">讓使用者理解量測相對自身歷史的意義。責任：定義非醫療使用者價值。</documentation></element>
+    <element identifier="GO02" xsi:type="Goal"><name xml:lang="zh-Hant">保有本機資料控制</name><documentation xml:lang="zh-Hant">授權、處理與保存具有清楚邊界。責任：定義隱私與品質成功條件。</documentation></element>
+    <element identifier="OU01" xsi:type="Outcome"><name xml:lang="zh-Hant">能解釋近期觀察與缺口</name><documentation xml:lang="zh-Hant">使用者能指認量測時間、比較原因及缺資料日期。責任：由 UAT 任務取證。</documentation></element>
+    <element identifier="OU02" xsi:type="Outcome"><name xml:lang="zh-Hant">健康資料留在本機</name><documentation xml:lang="zh-Hant">可離線使用並控制 App 持有的資料。責任：由隱私與裝置驗收取證。</documentation></element>
+    <element identifier="P01" xsi:type="Principle"><name xml:lang="zh-Hant">裝置端運算</name><documentation xml:lang="zh-Hant">健康資料與分析在裝置上執行。責任：約束執行位置。</documentation></element>
+    <element identifier="P02" xsi:type="Principle"><name xml:lang="zh-Hant">Privacy by Design</name><documentation xml:lang="zh-Hant">資料最小化及外傳隔離。責任：約束存取、備份、日誌與刪除。</documentation></element>
+    <element identifier="P03" xsi:type="Principle"><name xml:lang="zh-Hant">循證方法</name><documentation xml:lang="zh-Hant">可查證的科學依據與產品驗證。責任：約束演算法選擇與發布。</documentation></element>
+    <element identifier="P04" xsi:type="Principle"><name xml:lang="zh-Hant">可解釋性</name><documentation xml:lang="zh-Hant">每個狀態提供理由與限制。責任：約束洞察與 UX。</documentation></element>
+    <element identifier="P05" xsi:type="Principle"><name xml:lang="zh-Hant">確定性</name><documentation xml:lang="zh-Hant">同一固定輸入與版本得同結果。責任：約束版本、時間、排序。</documentation></element>
+    <element identifier="P06" xsi:type="Principle"><name xml:lang="zh-Hant">零外部 API 依賴</name><documentation xml:lang="zh-Hant">MVP 可完整離線。責任：約束依賴及部署。</documentation></element>
+    <element identifier="P07" xsi:type="Principle"><name xml:lang="zh-Hant">職責分離</name><documentation xml:lang="zh-Hant">領域獨立於 UI、平台與持久層。責任：約束模組依賴。</documentation></element>
+    <element identifier="P08" xsi:type="Principle"><name xml:lang="zh-Hant">一般健康應用</name><documentation xml:lang="zh-Hant">健康觀察與適切宣稱。責任：約束語意與文案。</documentation></element>
+    <element identifier="P09" xsi:type="Principle"><name xml:lang="zh-Hant">品質優先</name><documentation xml:lang="zh-Hant">資料有缺口、過期或不合格時揭露狀態。責任：約束資格與分數。</documentation></element>
+    <element identifier="P10" xsi:type="Principle"><name xml:lang="zh-Hant">可擴充性</name><documentation xml:lang="zh-Hant">以 ports 與版本支援後續能力。責任：約束演進及延後實作。</documentation></element>
+    <element identifier="BA01" xsi:type="BusinessActor"><name xml:lang="zh-Hant">User</name><documentation xml:lang="zh-Hant">操作者、資料主體。責任：核准最小權限、查看與清除。</documentation></element>
+    <element identifier="BRL01" xsi:type="BusinessRole"><name xml:lang="zh-Hant">個人觀察者</name><documentation xml:lang="zh-Hant">代表使用者操作健康觀察的角色。責任：理解原因與資料限制。</documentation></element>
+    <element identifier="BP01" xsi:type="BusinessProcess"><name xml:lang="zh-Hant">啟用與管理健康資料</name><documentation xml:lang="zh-Hant">請求、查看可用性及調整本機資料。責任：維護授權與資料控制。</documentation></element>
+    <element identifier="BP02" xsi:type="BusinessProcess"><name xml:lang="zh-Hant">查看生理觀察與歷史</name><documentation xml:lang="zh-Hant">閱讀最近觀察與今日／近七日趨勢。責任：解釋量測與缺口。</documentation></element>
+    <element identifier="BS01" xsi:type="BusinessService"><name xml:lang="zh-Hant">個人健康觀察</name><documentation xml:lang="zh-Hant">對使用者提供洞察與趨勢。責任：實現 What／Why／Trend。</documentation></element>
+    <element identifier="BS02" xsi:type="BusinessService"><name xml:lang="zh-Hant">健康資料控制</name><documentation xml:lang="zh-Hant">提供授權、可用性與本機清除介面。責任：使使用者掌握資料。</documentation></element>
+    <element identifier="AP01" xsi:type="ApplicationComponent"><name xml:lang="zh-Hant">StressMonitor iPhone App</name><documentation xml:lang="zh-Hant">執行 iPhone 服務的應用元件。責任：提供本機使用體驗與裝配依賴。</documentation></element>
+    <element identifier="AF01" xsi:type="ApplicationFunction"><name xml:lang="zh-Hant">授權協調行為</name><documentation xml:lang="zh-Hant">協調系統授權與結果摘要。責任：提供唯讀授權請求。</documentation></element>
+    <element identifier="AS01" xsi:type="ApplicationService"><name xml:lang="zh-Hant">授權協調服務</name><documentation xml:lang="zh-Hant">協調系統授權與結果摘要。責任：對呼叫者提供 DC-01。</documentation></element>
+    <element identifier="AF02" xsi:type="ApplicationFunction"><name xml:lang="zh-Hant">樣本擷取行為</name><documentation xml:lang="zh-Hant">擷取並正規化 HealthKit 讀取得到的資料。責任：維護範圍、游標與可用性。</documentation></element>
+    <element identifier="AS02" xsi:type="ApplicationService"><name xml:lang="zh-Hant">樣本擷取服務</name><documentation xml:lang="zh-Hant">擷取並正規化 HealthKit 讀取得到的資料。責任：對呼叫者提供 DC-02。</documentation></element>
+    <element identifier="AF03" xsi:type="ApplicationFunction"><name xml:lang="zh-Hant">資料品質行為</name><documentation xml:lang="zh-Hant">檢查樣本與連續區段。責任：傳回拒絕或資格理由。</documentation></element>
+    <element identifier="AS03" xsi:type="ApplicationService"><name xml:lang="zh-Hant">資料品質服務</name><documentation xml:lang="zh-Hant">檢查樣本與連續區段。責任：對呼叫者提供 DC-03。</documentation></element>
+    <element identifier="AF04" xsi:type="ApplicationFunction"><name xml:lang="zh-Hant">基準建立行為</name><documentation xml:lang="zh-Hant">建立一致情境的個人版本。責任：維護時間與證據分組。</documentation></element>
+    <element identifier="AS04" xsi:type="ApplicationService"><name xml:lang="zh-Hant">基準建立服務</name><documentation xml:lang="zh-Hant">建立一致情境的個人版本。責任：對呼叫者提供 DC-04。</documentation></element>
+    <element identifier="AF05" xsi:type="ApplicationFunction"><name xml:lang="zh-Hant">評估與洞察行為</name><documentation xml:lang="zh-Hant">依狀態閘門產出觀察及解釋。責任：維持可重現與分數條件。</documentation></element>
+    <element identifier="AS05" xsi:type="ApplicationService"><name xml:lang="zh-Hant">評估與洞察服務</name><documentation xml:lang="zh-Hant">依狀態閘門產出觀察及解釋。責任：對呼叫者提供 DC-05。</documentation></element>
+    <element identifier="AF06" xsi:type="ApplicationFunction"><name xml:lang="zh-Hant">趨勢整理行為</name><documentation xml:lang="zh-Hant">查詢時段與建立可見點。責任：區分缺口、圖層及版本。</documentation></element>
+    <element identifier="AS06" xsi:type="ApplicationService"><name xml:lang="zh-Hant">趨勢整理服務</name><documentation xml:lang="zh-Hant">查詢時段與建立可見點。責任：對呼叫者提供 DC-06。</documentation></element>
+    <element identifier="AF07" xsi:type="ApplicationFunction"><name xml:lang="zh-Hant">Today 組裝行為</name><documentation xml:lang="zh-Hant">組合狀態、資料時間及趨勢。責任：提供今日頁資料。</documentation></element>
+    <element identifier="AS07" xsi:type="ApplicationService"><name xml:lang="zh-Hant">Today 組裝服務</name><documentation xml:lang="zh-Hant">組合狀態、資料時間及趨勢。責任：對呼叫者提供 DC-07。</documentation></element>
+    <element identifier="AF08" xsi:type="ApplicationFunction"><name xml:lang="zh-Hant">Settings 組裝行為</name><documentation xml:lang="zh-Hant">組合版本、資料可用性與控制。責任：發起暫停、恢復及清除。</documentation></element>
+    <element identifier="AS08" xsi:type="ApplicationService"><name xml:lang="zh-Hant">Settings 組裝服務</name><documentation xml:lang="zh-Hant">組合版本、資料可用性與控制。責任：對呼叫者提供 DC-08。</documentation></element>
+    <element identifier="AF09" xsi:type="ApplicationFunction"><name xml:lang="zh-Hant">本機資料管理行為</name><documentation xml:lang="zh-Hant">提交版本化資料與游標。責任：保護快照和清除。</documentation></element>
+    <element identifier="AS09" xsi:type="ApplicationService"><name xml:lang="zh-Hant">本機資料管理服務</name><documentation xml:lang="zh-Hant">提交版本化資料與游標。責任：對呼叫者提供 DC-09。</documentation></element>
+    <element identifier="DO01" xsi:type="DataObject"><name xml:lang="zh-Hant">Health Sample</name><documentation xml:lang="zh-Hant">具 provenance 的樣本。責任：承載個人量測。</documentation></element>
+    <element identifier="DO02" xsi:type="DataObject"><name xml:lang="zh-Hant">HRV SDNN</name><documentation xml:lang="zh-Hant">Apple Health 的 SDNN 量值。責任：提供 M01 主訊號。</documentation></element>
+    <element identifier="DO03" xsi:type="DataObject"><name xml:lang="zh-Hant">Heart Rate</name><documentation xml:lang="zh-Hant">有時點的心率樣本。責任：提供單次顯示與情境候選。</documentation></element>
+    <element identifier="DO04" xsi:type="DataObject"><name xml:lang="zh-Hant">Resting Heart Rate</name><documentation xml:lang="zh-Hant">靜息心率樣本。責任：提供獨立時點與脈絡。</documentation></element>
+    <element identifier="DO05" xsi:type="DataObject"><name xml:lang="zh-Hant">Heartbeat Series</name><documentation xml:lang="zh-Hant">beat offsets 與 gap flags。責任：提供 RMSSD Spike 輸入。</documentation></element>
+    <element identifier="DO06" xsi:type="DataObject"><name xml:lang="zh-Hant">HRV RMSSD</name><documentation xml:lang="zh-Hant">連續合格間隔衍生量值。責任：提供 M02 比較候選。</documentation></element>
+    <element identifier="DO07" xsi:type="DataObject"><name xml:lang="zh-Hant">Data Quality</name><documentation xml:lang="zh-Hant">結構與比較資格結果。責任：提供拒絕／限制原因。</documentation></element>
+    <element identifier="DO08" xsi:type="DataObject"><name xml:lang="zh-Hant">Personal Baseline</name><documentation xml:lang="zh-Hant">同條件歷史參考的版本與分布。責任：確保個人比較可追溯。</documentation></element>
+    <element identifier="DO09" xsi:type="DataObject"><name xml:lang="zh-Hant">Stress Assessment</name><documentation xml:lang="zh-Hant">量測、解讀與版本的觀察快照。責任：形成歷史證據。</documentation></element>
+    <element identifier="DO10" xsi:type="DataObject"><name xml:lang="zh-Hant">Stress Score</name><documentation xml:lang="zh-Hant">可選的 0–100 指標。責任：具閘門地傳遞相對估算。</documentation></element>
+    <element identifier="DO11" xsi:type="DataObject"><name xml:lang="zh-Hant">Stress Insight</name><documentation xml:lang="zh-Hant">原因、限制及中性提示。責任：支援 Why。</documentation></element>
+    <element identifier="DO12" xsi:type="DataObject"><name xml:lang="zh-Hant">Assessment Status</name><documentation xml:lang="zh-Hant">即時頁或歷史的資格狀態。責任：傳達可用性與時效。</documentation></element>
+    <element identifier="DO13" xsi:type="DataObject"><name xml:lang="zh-Hant">Stress Trend</name><documentation xml:lang="zh-Hant">含量測點、缺口與圖層。責任：支援日與七日趨勢。</documentation></element>
+    <element identifier="DO14" xsi:type="DataObject"><name xml:lang="zh-Hant">Settings Snapshot</name><documentation xml:lang="zh-Hant">基準、可用性、控制與版本摘要。責任：支援透明與控制。</documentation></element>
+    <element identifier="DEV01" xsi:type="Device"><name xml:lang="zh-Hant">iPhone</name><documentation xml:lang="zh-Hant">承載 iOS 與 App 的實體裝置。責任：提供本機運算及呈現。</documentation></element>
+    <element identifier="DEV02" xsi:type="Device"><name xml:lang="zh-Hant">Apple Watch</name><documentation xml:lang="zh-Hant">主要生理樣本來源。責任：在 Apple 平台管理下記錄與同步。</documentation></element>
+    <element identifier="TF01" xsi:type="TechnologyFunction"><name xml:lang="zh-Hant">Apple Health 本機資料存取</name><documentation xml:lang="zh-Hant">Apple 提供的 HealthKit 授權及資料行為。責任：執行查詢與權限隔離。</documentation></element>
+    <element identifier="TF02" xsi:type="TechnologyFunction"><name xml:lang="zh-Hant">iOS 本機檔案與資料保護</name><documentation xml:lang="zh-Hant">iPhone 檔案、備份規則與沙盒。責任：提供受保護的持久運行環境。</documentation></element>
+    <element identifier="TS01" xsi:type="TechnologyService"><name xml:lang="zh-Hant">Apple HealthKit</name><documentation xml:lang="zh-Hant">本機健康資料服務。責任：提供有限讀取結果。</documentation></element>
+    <element identifier="TS02" xsi:type="TechnologyService"><name xml:lang="zh-Hant">Local Storage</name><documentation xml:lang="zh-Hant">App 沙盒持久儲存能力。責任：提供版本與交易所需本機儲存。</documentation></element>
+  </elements>
+  <relationships>
+    <relationship identifier="REL001" xsi:type="Association" source="ST01" target="DR01"><name xml:lang="zh-Hant">使用者關注</name></relationship>
+    <relationship identifier="REL002" xsi:type="Association" source="ST01" target="DR02"><name xml:lang="zh-Hant">使用者關注</name></relationship>
+    <relationship identifier="REL003" xsi:type="Association" source="ST02" target="GO01"><name xml:lang="zh-Hant">產品核准與責任</name></relationship>
+    <relationship identifier="REL004" xsi:type="Association" source="ST02" target="GO02"><name xml:lang="zh-Hant">產品核准與責任</name></relationship>
+    <relationship identifier="REL005" xsi:type="Association" source="ST03" target="GO01"><name xml:lang="zh-Hant">設計與驗證責任</name></relationship>
+    <relationship identifier="REL006" xsi:type="Association" source="ST03" target="GO02"><name xml:lang="zh-Hant">設計與驗證責任</name></relationship>
+    <relationship identifier="REL007" xsi:type="Association" source="ST01" target="BA01"><name xml:lang="zh-Hant">相同實體在不同層的觀點</name></relationship>
+    <relationship identifier="REL008" xsi:type="Influence" source="DR01" target="GO01"><name xml:lang="zh-Hant">推動可解讀觀察</name></relationship>
+    <relationship identifier="REL009" xsi:type="Influence" source="DR02" target="GO02"><name xml:lang="zh-Hant">推動本機隱私與限制透明</name></relationship>
+    <relationship identifier="REL010" xsi:type="Realization" source="OU01" target="GO01"><name xml:lang="zh-Hant">可測成果落實目標</name></relationship>
+    <relationship identifier="REL011" xsi:type="Realization" source="OU02" target="GO02"><name xml:lang="zh-Hant">可測成果落實目標</name></relationship>
+    <relationship identifier="REL012" xsi:type="Association" source="P01" target="GO02"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL013" xsi:type="Association" source="P01" target="AP01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL014" xsi:type="Association" source="P02" target="GO02"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL015" xsi:type="Association" source="P02" target="AP01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL016" xsi:type="Association" source="P03" target="GO01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL017" xsi:type="Association" source="P03" target="AP01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL018" xsi:type="Association" source="P04" target="GO01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL019" xsi:type="Association" source="P04" target="AP01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL020" xsi:type="Association" source="P05" target="GO01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL021" xsi:type="Association" source="P05" target="AP01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL022" xsi:type="Association" source="P06" target="GO02"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL023" xsi:type="Association" source="P06" target="AP01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL024" xsi:type="Association" source="P07" target="GO02"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL025" xsi:type="Association" source="P07" target="AP01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL026" xsi:type="Association" source="P08" target="GO01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL027" xsi:type="Association" source="P08" target="AP01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL028" xsi:type="Association" source="P09" target="GO01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL029" xsi:type="Association" source="P09" target="AP01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL030" xsi:type="Association" source="P10" target="GO02"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL031" xsi:type="Association" source="P10" target="AP01"><name xml:lang="zh-Hant">原則約束，具體對應見技術架構</name></relationship>
+    <relationship identifier="REL032" xsi:type="Assignment" source="BA01" target="BRL01"><name xml:lang="zh-Hant">使用者扮演角色</name></relationship>
+    <relationship identifier="REL033" xsi:type="Assignment" source="BRL01" target="BP01"><name xml:lang="zh-Hant">角色執行互動</name></relationship>
+    <relationship identifier="REL034" xsi:type="Assignment" source="BRL01" target="BP02"><name xml:lang="zh-Hant">角色執行互動</name></relationship>
+    <relationship identifier="REL035" xsi:type="Realization" source="BP01" target="BS02"><name xml:lang="zh-Hant">程序實現資料控制服務</name></relationship>
+    <relationship identifier="REL036" xsi:type="Realization" source="BP02" target="BS01"><name xml:lang="zh-Hant">程序實現觀察服務</name></relationship>
+    <relationship identifier="REL037" xsi:type="Serving" source="BS01" target="BRL01"><name xml:lang="zh-Hant">角色取得觀察</name></relationship>
+    <relationship identifier="REL038" xsi:type="Serving" source="BS02" target="BRL01"><name xml:lang="zh-Hant">角色取得資料控制</name></relationship>
+    <relationship identifier="REL039" xsi:type="Association" source="BS01" target="OU01"><name xml:lang="zh-Hant">服務支持成果量測</name></relationship>
+    <relationship identifier="REL040" xsi:type="Association" source="BS02" target="OU02"><name xml:lang="zh-Hant">服務支持成果量測</name></relationship>
+    <relationship identifier="REL041" xsi:type="Association" source="DEV02" target="TS01"><name xml:lang="zh-Hant">Apple 管理的外部資料依賴；同步詳見系統情境</name></relationship>
+    <relationship identifier="REL042" xsi:type="Assignment" source="DEV01" target="TF01"><name xml:lang="zh-Hant">裝置執行技術行為</name></relationship>
+    <relationship identifier="REL043" xsi:type="Assignment" source="DEV01" target="TF02"><name xml:lang="zh-Hant">裝置執行技術行為</name></relationship>
+    <relationship identifier="REL044" xsi:type="Realization" source="TF01" target="TS01"><name xml:lang="zh-Hant">存取行為實現平台服務</name></relationship>
+    <relationship identifier="REL045" xsi:type="Realization" source="TF02" target="TS02"><name xml:lang="zh-Hant">檔案行為實現儲存服務</name></relationship>
+    <relationship identifier="REL046" xsi:type="Serving" source="TS01" target="AF01"><name xml:lang="zh-Hant">平台支援授權及讀取</name></relationship>
+    <relationship identifier="REL047" xsi:type="Serving" source="TS01" target="AF02"><name xml:lang="zh-Hant">平台支援授權及讀取</name></relationship>
+    <relationship identifier="REL048" xsi:type="Serving" source="TS02" target="AF09"><name xml:lang="zh-Hant">平台支援本機儲存</name></relationship>
+    <relationship identifier="REL049" xsi:type="Assignment" source="AP01" target="AF01"><name xml:lang="zh-Hant">元件執行應用行為</name></relationship>
+    <relationship identifier="REL050" xsi:type="Realization" source="AF01" target="AS01"><name xml:lang="zh-Hant">應用行為實現服務介面</name></relationship>
+    <relationship identifier="REL051" xsi:type="Assignment" source="AP01" target="AF02"><name xml:lang="zh-Hant">元件執行應用行為</name></relationship>
+    <relationship identifier="REL052" xsi:type="Realization" source="AF02" target="AS02"><name xml:lang="zh-Hant">應用行為實現服務介面</name></relationship>
+    <relationship identifier="REL053" xsi:type="Assignment" source="AP01" target="AF03"><name xml:lang="zh-Hant">元件執行應用行為</name></relationship>
+    <relationship identifier="REL054" xsi:type="Realization" source="AF03" target="AS03"><name xml:lang="zh-Hant">應用行為實現服務介面</name></relationship>
+    <relationship identifier="REL055" xsi:type="Assignment" source="AP01" target="AF04"><name xml:lang="zh-Hant">元件執行應用行為</name></relationship>
+    <relationship identifier="REL056" xsi:type="Realization" source="AF04" target="AS04"><name xml:lang="zh-Hant">應用行為實現服務介面</name></relationship>
+    <relationship identifier="REL057" xsi:type="Assignment" source="AP01" target="AF05"><name xml:lang="zh-Hant">元件執行應用行為</name></relationship>
+    <relationship identifier="REL058" xsi:type="Realization" source="AF05" target="AS05"><name xml:lang="zh-Hant">應用行為實現服務介面</name></relationship>
+    <relationship identifier="REL059" xsi:type="Assignment" source="AP01" target="AF06"><name xml:lang="zh-Hant">元件執行應用行為</name></relationship>
+    <relationship identifier="REL060" xsi:type="Realization" source="AF06" target="AS06"><name xml:lang="zh-Hant">應用行為實現服務介面</name></relationship>
+    <relationship identifier="REL061" xsi:type="Assignment" source="AP01" target="AF07"><name xml:lang="zh-Hant">元件執行應用行為</name></relationship>
+    <relationship identifier="REL062" xsi:type="Realization" source="AF07" target="AS07"><name xml:lang="zh-Hant">應用行為實現服務介面</name></relationship>
+    <relationship identifier="REL063" xsi:type="Assignment" source="AP01" target="AF08"><name xml:lang="zh-Hant">元件執行應用行為</name></relationship>
+    <relationship identifier="REL064" xsi:type="Realization" source="AF08" target="AS08"><name xml:lang="zh-Hant">應用行為實現服務介面</name></relationship>
+    <relationship identifier="REL065" xsi:type="Assignment" source="AP01" target="AF09"><name xml:lang="zh-Hant">元件執行應用行為</name></relationship>
+    <relationship identifier="REL066" xsi:type="Realization" source="AF09" target="AS09"><name xml:lang="zh-Hant">應用行為實現服務介面</name></relationship>
+    <relationship identifier="REL067" xsi:type="Serving" source="AS01" target="BP01"><name xml:lang="zh-Hant">服務支援授權程序</name></relationship>
+    <relationship identifier="REL068" xsi:type="Serving" source="AS08" target="BP01"><name xml:lang="zh-Hant">服務支援資料控制</name></relationship>
+    <relationship identifier="REL069" xsi:type="Serving" source="AS06" target="BP02"><name xml:lang="zh-Hant">服務支援歷史</name></relationship>
+    <relationship identifier="REL070" xsi:type="Serving" source="AS07" target="BP02"><name xml:lang="zh-Hant">服務支援今日觀察</name></relationship>
+    <relationship identifier="REL071" xsi:type="Serving" source="AS02" target="AF07"><name xml:lang="zh-Hant">讀取提供 Today 更新</name></relationship>
+    <relationship identifier="REL072" xsi:type="Serving" source="AS03" target="AF02"><name xml:lang="zh-Hant">驗證提供擷取與評估</name></relationship>
+    <relationship identifier="REL073" xsi:type="Serving" source="AS03" target="AF05"><name xml:lang="zh-Hant">驗證提供擷取與評估</name></relationship>
+    <relationship identifier="REL074" xsi:type="Serving" source="AS04" target="AF05"><name xml:lang="zh-Hant">基準提供評估與設定</name></relationship>
+    <relationship identifier="REL075" xsi:type="Serving" source="AS04" target="AF08"><name xml:lang="zh-Hant">基準提供評估與設定</name></relationship>
+    <relationship identifier="REL076" xsi:type="Serving" source="AS05" target="AF07"><name xml:lang="zh-Hant">評估與洞察交給 Today</name></relationship>
+    <relationship identifier="REL077" xsi:type="Serving" source="AS06" target="AF07"><name xml:lang="zh-Hant">趨勢交給 Today</name></relationship>
+    <relationship identifier="REL078" xsi:type="Serving" source="AS09" target="AF02"><name xml:lang="zh-Hant">服務提供持久快照</name></relationship>
+    <relationship identifier="REL079" xsi:type="Serving" source="AS09" target="AF04"><name xml:lang="zh-Hant">服務提供持久快照</name></relationship>
+    <relationship identifier="REL080" xsi:type="Serving" source="AS09" target="AF05"><name xml:lang="zh-Hant">服務提供持久快照</name></relationship>
+    <relationship identifier="REL081" xsi:type="Serving" source="AS09" target="AF06"><name xml:lang="zh-Hant">服務提供持久快照</name></relationship>
+    <relationship identifier="REL082" xsi:type="Serving" source="AS09" target="AF08"><name xml:lang="zh-Hant">服務提供持久快照</name></relationship>
+    <relationship identifier="REL083" xsi:type="Access" source="AF02" target="DO02" accessType="Write"><name xml:lang="zh-Hant">取得與正規化</name></relationship>
+    <relationship identifier="REL084" xsi:type="Access" source="AF02" target="DO03" accessType="Write"><name xml:lang="zh-Hant">取得與正規化</name></relationship>
+    <relationship identifier="REL085" xsi:type="Access" source="AF02" target="DO04" accessType="Write"><name xml:lang="zh-Hant">取得與正規化</name></relationship>
+    <relationship identifier="REL086" xsi:type="Access" source="AF02" target="DO05" accessType="Write"><name xml:lang="zh-Hant">取得與正規化</name></relationship>
+    <relationship identifier="REL087" xsi:type="Access" source="AF03" target="DO01" accessType="Read"><name xml:lang="zh-Hant">驗證輸入</name></relationship>
+    <relationship identifier="REL088" xsi:type="Access" source="AF03" target="DO05" accessType="Read"><name xml:lang="zh-Hant">驗證輸入</name></relationship>
+    <relationship identifier="REL089" xsi:type="Access" source="AF03" target="DO06" accessType="Write"><name xml:lang="zh-Hant">衍生研究或品質結果</name></relationship>
+    <relationship identifier="REL090" xsi:type="Access" source="AF03" target="DO07" accessType="Write"><name xml:lang="zh-Hant">衍生研究或品質結果</name></relationship>
+    <relationship identifier="REL091" xsi:type="Access" source="AF04" target="DO02" accessType="Read"><name xml:lang="zh-Hant">取得有效歷史</name></relationship>
+    <relationship identifier="REL092" xsi:type="Access" source="AF04" target="DO06" accessType="Read"><name xml:lang="zh-Hant">取得有效歷史</name></relationship>
+    <relationship identifier="REL093" xsi:type="Access" source="AF04" target="DO07" accessType="Read"><name xml:lang="zh-Hant">取得有效歷史</name></relationship>
+    <relationship identifier="REL094" xsi:type="Access" source="AF04" target="DO08" accessType="Write"><name xml:lang="zh-Hant">建立個人基準</name></relationship>
+    <relationship identifier="REL095" xsi:type="Access" source="AF05" target="DO01" accessType="Read"><name xml:lang="zh-Hant">比較與資格判定</name></relationship>
+    <relationship identifier="REL096" xsi:type="Access" source="AF05" target="DO07" accessType="Read"><name xml:lang="zh-Hant">比較與資格判定</name></relationship>
+    <relationship identifier="REL097" xsi:type="Access" source="AF05" target="DO08" accessType="Read"><name xml:lang="zh-Hant">比較與資格判定</name></relationship>
+    <relationship identifier="REL098" xsi:type="Access" source="AF05" target="DO09" accessType="Write"><name xml:lang="zh-Hant">輸出觀察與狀態</name></relationship>
+    <relationship identifier="REL099" xsi:type="Access" source="AF05" target="DO10" accessType="Write"><name xml:lang="zh-Hant">輸出觀察與狀態</name></relationship>
+    <relationship identifier="REL100" xsi:type="Access" source="AF05" target="DO11" accessType="Write"><name xml:lang="zh-Hant">輸出觀察與狀態</name></relationship>
+    <relationship identifier="REL101" xsi:type="Access" source="AF05" target="DO12" accessType="Write"><name xml:lang="zh-Hant">輸出觀察與狀態</name></relationship>
+    <relationship identifier="REL102" xsi:type="Access" source="AF06" target="DO09" accessType="Read"><name xml:lang="zh-Hant">查詢歷史快照</name></relationship>
+    <relationship identifier="REL103" xsi:type="Access" source="AF06" target="DO13" accessType="Write"><name xml:lang="zh-Hant">輸出趨勢</name></relationship>
+    <relationship identifier="REL104" xsi:type="Access" source="AF07" target="DO03" accessType="Read"><name xml:lang="zh-Hant">組合 Today</name></relationship>
+    <relationship identifier="REL105" xsi:type="Access" source="AF07" target="DO04" accessType="Read"><name xml:lang="zh-Hant">組合 Today</name></relationship>
+    <relationship identifier="REL106" xsi:type="Access" source="AF07" target="DO09" accessType="Read"><name xml:lang="zh-Hant">組合 Today</name></relationship>
+    <relationship identifier="REL107" xsi:type="Access" source="AF07" target="DO13" accessType="Read"><name xml:lang="zh-Hant">組合 Today</name></relationship>
+    <relationship identifier="REL108" xsi:type="Access" source="AF08" target="DO08" accessType="Read"><name xml:lang="zh-Hant">設定顯示基準摘要</name></relationship>
+    <relationship identifier="REL109" xsi:type="Access" source="AF08" target="DO14" accessType="Write"><name xml:lang="zh-Hant">輸出設定摘要</name></relationship>
+    <relationship identifier="REL110" xsi:type="Access" source="AF09" target="DO01" accessType="ReadWrite"><name xml:lang="zh-Hant">本機資料持久化</name></relationship>
+    <relationship identifier="REL111" xsi:type="Access" source="AF09" target="DO08" accessType="ReadWrite"><name xml:lang="zh-Hant">本機資料持久化</name></relationship>
+    <relationship identifier="REL112" xsi:type="Access" source="AF09" target="DO09" accessType="ReadWrite"><name xml:lang="zh-Hant">本機資料持久化</name></relationship>
+    <relationship identifier="REL113" xsi:type="Access" source="AF09" target="DO14" accessType="ReadWrite"><name xml:lang="zh-Hant">本機資料持久化</name></relationship>
+    <relationship identifier="REL114" xsi:type="Specialization" source="DO02" target="DO01"><name xml:lang="zh-Hant">特定型別的健康資料</name></relationship>
+    <relationship identifier="REL115" xsi:type="Specialization" source="DO03" target="DO01"><name xml:lang="zh-Hant">特定型別的健康資料</name></relationship>
+    <relationship identifier="REL116" xsi:type="Specialization" source="DO04" target="DO01"><name xml:lang="zh-Hant">特定型別的健康資料</name></relationship>
+    <relationship identifier="REL117" xsi:type="Specialization" source="DO05" target="DO01"><name xml:lang="zh-Hant">特定型別的健康資料</name></relationship>
+    <relationship identifier="REL118" xsi:type="Specialization" source="DO06" target="DO01"><name xml:lang="zh-Hant">特定型別的健康資料</name></relationship>
+    <relationship identifier="REL119" xsi:type="Composition" source="DO09" target="DO10"><name xml:lang="zh-Hant">評估包含選用分數、洞察與狀態</name></relationship>
+    <relationship identifier="REL120" xsi:type="Composition" source="DO09" target="DO11"><name xml:lang="zh-Hant">評估包含選用分數、洞察與狀態</name></relationship>
+    <relationship identifier="REL121" xsi:type="Composition" source="DO09" target="DO12"><name xml:lang="zh-Hant">評估包含選用分數、洞察與狀態</name></relationship>
+    <relationship identifier="REL122" xsi:type="Association" source="DO09" target="DO08"><name xml:lang="zh-Hant">依版本及來源追溯</name></relationship>
+    <relationship identifier="REL123" xsi:type="Association" source="DO09" target="DO01"><name xml:lang="zh-Hant">依版本及來源追溯</name></relationship>
+    <relationship identifier="REL124" xsi:type="Association" source="DO13" target="DO09"><name xml:lang="zh-Hant">趨勢引用評估</name></relationship>
+    <relationship identifier="REL125" xsi:type="Association" source="DO06" target="DO05"><name xml:lang="zh-Hant">衍生來源追溯</name></relationship>
+  </relationships>
+</model>
