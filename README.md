@@ -16,7 +16,7 @@ StressMonitor 是以 Apple Watch 與 Apple Health 資料為基礎的 iPhone 健�
 
 ## 完成狀態
 
-Phase 0 文件已建立，等待專案擁有人審查及核准。0–100 功能的初始設計狀態為關閉，允許先以品質合格的 HRV 與個人歷史比較驗收基本體驗。Repository 目前以文件、Mermaid 圖與 ArchiMate Exchange 模型為主，App、POC、產品測試與真機驗證留到各指定 Phase。工程規則見 [AGENTS.md](AGENTS.md)。
+Phase 0 已通過審查。Phase 1 已重新檢查開發環境，並完成 HealthKit 離線 Synthetic Spike 的 14 項檢查。iOS SDK、真機簽署與實際 HealthKit 讀取受阻，目前停在 Phase 1 審查點。見 [Phase 1 結果與重現指令](docs/20-phase1-healthkit-results.md)。0–100 分數預設關閉。工程規則見 [AGENTS.md](AGENTS.md)。
 
 ## Phase 0 文件一致性審查
 

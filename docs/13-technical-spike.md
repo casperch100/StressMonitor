@@ -1,6 +1,6 @@
 # 13 Phase 1 Technical Spike 計畫
 
-狀態為 **計畫已建立，Spike 未執行**。Phase 0 只查公開 API 與本機開發環境，未啟動 HealthKit、真機、專案或健康資料查詢。
+本頁保留 Phase 0 核准的 Spike 計畫。Phase 1 已執行開發環境檢查與合成備援，真機路徑受阻。實測證據與退出狀態見 [Phase 1 結果](20-phase1-healthkit-results.md)。
 
 ## 環境實查
 
