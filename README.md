@@ -16,7 +16,7 @@ StressMonitor 是以 Apple Watch 與 Apple Health 資料為基礎的 iPhone 健�
 
 ## 完成狀態
 
-Phase 0 已通過審查。Phase 1 已重新檢查開發環境，並完成 HealthKit 離線 Synthetic Spike 的 14 項檢查。iOS SDK、真機簽署與實際 HealthKit 讀取受阻，目前停在 Phase 1 審查點。見 [Phase 1 結果與重現指令](docs/20-phase1-healthkit-results.md)。0–100 分數預設關閉。工程規則見 [AGENTS.md](AGENTS.md)。
+Phase 0 與 Phase 1 已通過審查。iOS SDK、真機簽署與實際 HealthKit 讀取維持 Blocked。Phase 2 已完成 Python／Swift 演算法 POC 與共用 Synthetic Fixtures，0–100 分數維持關閉。目前停在 Phase 2 審查點。見 [Phase 1 HealthKit 結果](docs/20-phase1-healthkit-results.md) 與 [Phase 2 POC 結果及重現指令](docs/21-phase2-algorithm-poc.md)。工程規則見 [AGENTS.md](AGENTS.md)。
 
 ## Phase 0 文件一致性審查
 

@@ -1,0 +1,1421 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "fixtureVersion": "synthetic-v1",
+  "policies": {
+    "window28": {
+      "lookbackDays": 28,
+      "minSamples": 4,
+      "minDays": 3,
+      "freshnessSeconds": 7200,
+      "lowerQuantile": 0.25,
+      "upperQuantile": 0.75,
+      "rmssdMinPairs": 2,
+      "siBinWidthMs": 50,
+      "siBinOriginMs": 0,
+      "siMinIntervals": 4
+    },
+    "window30": {
+      "lookbackDays": 30,
+      "minSamples": 4,
+      "minDays": 3,
+      "freshnessSeconds": 7200,
+      "lowerQuantile": 0.25,
+      "upperQuantile": 0.75,
+      "rmssdMinPairs": 2,
+      "siBinWidthMs": 50,
+      "siBinOriginMs": 0,
+      "siMinIntervals": 4
+    },
+    "shiftedBins": {
+      "lookbackDays": 28,
+      "minSamples": 4,
+      "minDays": 3,
+      "freshnessSeconds": 7200,
+      "lowerQuantile": 0.25,
+      "upperQuantile": 0.75,
+      "rmssdMinPairs": 2,
+      "siBinWidthMs": 50,
+      "siBinOriginMs": 25,
+      "siMinIntervals": 4
+    }
+  },
+  "profiles": {
+    "restA": {
+      "person": "synthetic-a",
+      "source": "synthetic-watch-a",
+      "context": "rest",
+      "protocol": "synthetic-v1",
+      "durationGroup": "short"
+    },
+    "restB": {
+      "person": "synthetic-a",
+      "source": "synthetic-watch-b",
+      "context": "rest",
+      "protocol": "synthetic-v1",
+      "durationGroup": "short"
+    },
+    "restC": {
+      "person": "synthetic-b",
+      "source": "synthetic-watch-a",
+      "context": "rest",
+      "protocol": "synthetic-v1",
+      "durationGroup": "short"
+    },
+    "longA": {
+      "person": "synthetic-a",
+      "source": "synthetic-watch-a",
+      "context": "rest",
+      "protocol": "synthetic-v1",
+      "durationGroup": "long"
+    },
+    "protocolA": {
+      "person": "synthetic-a",
+      "source": "synthetic-watch-a",
+      "context": "rest",
+      "protocol": "synthetic-other",
+      "durationGroup": "short"
+    },
+    "activeA": {
+      "person": "synthetic-a",
+      "source": "synthetic-watch-a",
+      "context": "active",
+      "protocol": "synthetic-v1",
+      "durationGroup": "short"
+    },
+    "unknownA": {
+      "person": "synthetic-a",
+      "source": "synthetic-watch-a",
+      "context": "unknown",
+      "protocol": "synthetic-v1",
+      "durationGroup": "short"
+    },
+    "noSource": {
+      "person": "synthetic-a",
+      "source": null,
+      "context": "rest",
+      "protocol": "synthetic-v1",
+      "durationGroup": "short"
+    }
+  },
+  "samples": {
+    "s1": {
+      "profile": "restA",
+      "startAt": 1760144340,
+      "endAt": 1760144400,
+      "observedAt": 1760144460,
+      "sdnnMs": 10
+    },
+    "s2": {
+      "profile": "restA",
+      "startAt": 1762304400,
+      "endAt": 1762304460,
+      "observedAt": 1762304520,
+      "sdnnMs": 20
+    },
+    "s3": {
+      "profile": "restA",
+      "startAt": 1762390800,
+      "endAt": 1762390860,
+      "observedAt": 1762390920,
+      "sdnnMs": 30
+    },
+    "s4": {
+      "profile": "restA",
+      "startAt": 1762477200,
+      "endAt": 1762477260,
+      "observedAt": 1762477320,
+      "sdnnMs": 40
+    },
+    "s5": {
+      "profile": "restA",
+      "startAt": 1760058000,
+      "endAt": 1760058060,
+      "observedAt": 1760058120,
+      "sdnnMs": 50
+    },
+    "s6": {
+      "profile": "restA",
+      "startAt": 1759971540,
+      "endAt": 1759971600,
+      "observedAt": 1759971660,
+      "sdnnMs": 60
+    },
+    "sBeyond": {
+      "profile": "restA",
+      "startAt": 1759885200,
+      "endAt": 1759885260,
+      "observedAt": 1759885320,
+      "sdnnMs": 90
+    },
+    "sOverlap": {
+      "profile": "restA",
+      "startAt": 1762563540,
+      "endAt": 1762563600,
+      "observedAt": 1762563660,
+      "sdnnMs": 90
+    },
+    "sLate": {
+      "profile": "restA",
+      "startAt": 1762218000,
+      "endAt": 1762218060,
+      "observedAt": 1762565400,
+      "sdnnMs": 85
+    },
+    "sUnhealthy": {
+      "profile": "restA",
+      "startAt": 1761958800,
+      "endAt": 1761958860,
+      "observedAt": 1761958920,
+      "sdnnMs": -3
+    },
+    "sOtherSource": {
+      "profile": "restB",
+      "startAt": 1762131600,
+      "endAt": 1762131660,
+      "observedAt": 1762131720,
+      "sdnnMs": 75
+    },
+    "sOtherPerson": {
+      "profile": "restC",
+      "startAt": 1762131600,
+      "endAt": 1762131660,
+      "observedAt": 1762131720,
+      "sdnnMs": 75
+    },
+    "sOtherDuration": {
+      "profile": "longA",
+      "startAt": 1762131600,
+      "endAt": 1762131660,
+      "observedAt": 1762131720,
+      "sdnnMs": 78
+    },
+    "sOtherProtocol": {
+      "profile": "protocolA",
+      "startAt": 1762131600,
+      "endAt": 1762131660,
+      "observedAt": 1762131720,
+      "sdnnMs": 79
+    },
+    "sWrongContext": {
+      "profile": "activeA",
+      "startAt": 1762131600,
+      "endAt": 1762131660,
+      "observedAt": 1762131720,
+      "sdnnMs": 82
+    },
+    "sFlat1": {
+      "profile": "restA",
+      "startAt": 1762131600,
+      "endAt": 1762131660,
+      "observedAt": 1762131720,
+      "sdnnMs": 25
+    },
+    "sFlat2": {
+      "profile": "restA",
+      "startAt": 1762218000,
+      "endAt": 1762218060,
+      "observedAt": 1762218120,
+      "sdnnMs": 25
+    },
+    "sFlat3": {
+      "profile": "restA",
+      "startAt": 1762304400,
+      "endAt": 1762304460,
+      "observedAt": 1762304520,
+      "sdnnMs": 25
+    },
+    "sFlat4": {
+      "profile": "restA",
+      "startAt": 1762390800,
+      "endAt": 1762390860,
+      "observedAt": 1762390920,
+      "sdnnMs": 25
+    },
+    "sDense1": {
+      "profile": "restA",
+      "startAt": 1762390920,
+      "endAt": 1762390980,
+      "observedAt": 1762391040,
+      "sdnnMs": 10
+    },
+    "sDense2": {
+      "profile": "restA",
+      "startAt": 1762391040,
+      "endAt": 1762391100,
+      "observedAt": 1762391160,
+      "sdnnMs": 20
+    },
+    "sDense3": {
+      "profile": "restA",
+      "startAt": 1762391160,
+      "endAt": 1762391220,
+      "observedAt": 1762391280,
+      "sdnnMs": 30
+    },
+    "sDense4": {
+      "profile": "restA",
+      "startAt": 1762391280,
+      "endAt": 1762391340,
+      "observedAt": 1762391400,
+      "sdnnMs": 40
+    },
+    "sTarget": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "sdnnMs": 25
+    },
+    "sLower": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "sdnnMs": 17.5
+    },
+    "sUpper": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "sdnnMs": 32.5
+    },
+    "sZero": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "sdnnMs": 0
+    },
+    "sHigh": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "sdnnMs": 50
+    },
+    "sInvalid": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "sdnnMs": -1
+    },
+    "sActive": {
+      "profile": "activeA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "sdnnMs": 25
+    },
+    "sUnknown": {
+      "profile": "unknownA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "sdnnMs": 25
+    },
+    "sNoSource": {
+      "profile": "noSource",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "sdnnMs": 25
+    },
+    "sClock": {
+      "profile": "restA",
+      "startAt": 1762563700,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "sdnnMs": 25
+    },
+    "sInvisible": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762564500,
+      "sdnnMs": 25
+    },
+    "r1": {
+      "profile": "restA",
+      "startAt": 1760403600,
+      "endAt": 1760403660,
+      "observedAt": 1760403720,
+      "nnSegmentsMs": [
+        [
+          800,
+          810,
+          800
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "r2": {
+      "profile": "restA",
+      "startAt": 1762045200,
+      "endAt": 1762045260,
+      "observedAt": 1762045320,
+      "nnSegmentsMs": [
+        [
+          800,
+          820,
+          800
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "r3": {
+      "profile": "restA",
+      "startAt": 1762218000,
+      "endAt": 1762218060,
+      "observedAt": 1762218120,
+      "nnSegmentsMs": [
+        [
+          800,
+          830,
+          800
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "r4": {
+      "profile": "restA",
+      "startAt": 1762390800,
+      "endAt": 1762390860,
+      "observedAt": 1762390920,
+      "nnSegmentsMs": [
+        [
+          800,
+          840,
+          800
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "r5": {
+      "profile": "restA",
+      "startAt": 1760058000,
+      "endAt": 1760058060,
+      "observedAt": 1760058120,
+      "nnSegmentsMs": [
+        [
+          800,
+          850,
+          800
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "r6": {
+      "profile": "restA",
+      "startAt": 1759971540,
+      "endAt": 1759971600,
+      "observedAt": 1759971660,
+      "nnSegmentsMs": [
+        [
+          800,
+          860,
+          800
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "rTarget": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "nnSegmentsMs": [
+        [
+          800,
+          825,
+          800
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "rGapped": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "nnSegmentsMs": [
+        [
+          750,
+          1000
+        ],
+        [
+          1000,
+          1000,
+          1000
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "rTooShort": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "nnSegmentsMs": [
+        [
+          800,
+          825
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "rSingletonRuns": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "nnSegmentsMs": [
+        [
+          800
+        ],
+        [
+          900
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "rIncomplete": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "nnSegmentsMs": [
+        [
+          800,
+          825,
+          800
+        ]
+      ],
+      "seriesComplete": false
+    },
+    "rInvalid": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "nnSegmentsMs": [
+        [
+          800,
+          0,
+          820
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "rMissing": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "nnSegmentsMs": [],
+      "seriesComplete": true
+    },
+    "rConstant": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "nnSegmentsMs": [
+        [
+          800,
+          800,
+          800,
+          800
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "iTied": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "nnSegmentsMs": [
+        [
+          800,
+          805,
+          850,
+          855
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "iUnique": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "nnSegmentsMs": [
+        [
+          800,
+          800,
+          810,
+          900
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "iFew": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "nnSegmentsMs": [
+        [
+          800,
+          900
+        ]
+      ],
+      "seriesComplete": true
+    },
+    "iGapped": {
+      "profile": "restA",
+      "startAt": 1762563600,
+      "endAt": 1762563660,
+      "observedAt": 1762563720,
+      "nnSegmentsMs": [
+        [
+          800,
+          805
+        ],
+        [
+          850,
+          855
+        ]
+      ],
+      "seriesComplete": true
+    }
+  },
+  "histories": {
+    "sdMixed": [
+      "s4",
+      "s1",
+      "sOtherDuration",
+      "s2",
+      "sLate",
+      "s3",
+      "s3",
+      "s5",
+      "s6",
+      "sBeyond",
+      "sOverlap",
+      "r1",
+      "sOtherSource",
+      "sOtherPerson",
+      "sUnhealthy",
+      "sOtherProtocol",
+      "sWrongContext"
+    ],
+    "sdShuffled": [
+      "s3",
+      "s1",
+      "s4",
+      "s2",
+      "s4"
+    ],
+    "sdEmpty": [],
+    "sdFlat": [
+      "sFlat4",
+      "sFlat1",
+      "sFlat3",
+      "sFlat2"
+    ],
+    "sdDense": [
+      "sDense3",
+      "sDense4",
+      "sDense1",
+      "sDense2"
+    ],
+    "rmMixed": [
+      "r4",
+      "r2",
+      "s2",
+      "s1",
+      "r3",
+      "r1",
+      "r2",
+      "r5",
+      "r6",
+      "rIncomplete"
+    ],
+    "rmWithoutSeries": [
+      "s1",
+      "s2",
+      "s3",
+      "s4"
+    ]
+  },
+  "cases": [
+    {
+      "id": "P2-01-sdnn-replay-28",
+      "model": "M01",
+      "target": "sTarget",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "comparisonOnly",
+        "reason": "withinReference",
+        "observationMs": 25,
+        "comparison": "within",
+        "historyIds": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "historyDayCount": 4,
+        "baseline": {
+          "lowerMs": 17.5,
+          "medianMs": 25,
+          "upperMs": 32.5
+        },
+        "score": null
+      }
+    },
+    {
+      "id": "P2-02-sdnn-window-30",
+      "model": "M01",
+      "target": "sTarget",
+      "history": "sdMixed",
+      "policy": "window30",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "comparisonOnly",
+        "reason": "withinReference",
+        "observationMs": 25,
+        "comparison": "within",
+        "historyIds": [
+          "s6",
+          "s5",
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "historyDayCount": 6,
+        "baseline": {
+          "lowerMs": 22.5,
+          "medianMs": 35,
+          "upperMs": 47.5
+        },
+        "score": null
+      }
+    },
+    {
+      "id": "P2-03-sdnn-order-and-replay",
+      "model": "M01",
+      "target": "sTarget",
+      "history": "sdShuffled",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "comparisonOnly",
+        "reason": "withinReference",
+        "observationMs": 25,
+        "comparison": "within",
+        "historyIds": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "historyDayCount": 4,
+        "baseline": {
+          "lowerMs": 17.5,
+          "medianMs": 25,
+          "upperMs": 32.5
+        },
+        "score": null
+      }
+    },
+    {
+      "id": "P2-04-sdnn-late-visible-in-retrospective",
+      "model": "M01",
+      "target": "sTarget",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762566000,
+      "knownBy": 1762566000,
+      "expect": {
+        "status": "comparisonOnly",
+        "reason": "withinReference",
+        "observationMs": 25,
+        "comparison": "within",
+        "historyIds": [
+          "s1",
+          "sLate",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "historyDayCount": 5,
+        "baseline": {
+          "lowerMs": 20,
+          "medianMs": 30,
+          "upperMs": 40
+        },
+        "score": null
+      }
+    },
+    {
+      "id": "P2-05-sdnn-positive-zero",
+      "model": "M01",
+      "target": "sZero",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "comparisonOnly",
+        "reason": "belowReference",
+        "observationMs": 0,
+        "comparison": "below",
+        "historyIds": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "historyDayCount": 4,
+        "baseline": {
+          "lowerMs": 17.5,
+          "medianMs": 25,
+          "upperMs": 32.5
+        },
+        "score": null
+      }
+    },
+    {
+      "id": "P2-06-sdnn-above",
+      "model": "M01",
+      "target": "sHigh",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "comparisonOnly",
+        "reason": "aboveReference",
+        "observationMs": 50,
+        "comparison": "above",
+        "historyIds": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "historyDayCount": 4,
+        "baseline": {
+          "lowerMs": 17.5,
+          "medianMs": 25,
+          "upperMs": 32.5
+        },
+        "score": null
+      }
+    },
+    {
+      "id": "P2-07-sdnn-lower-inclusive",
+      "model": "M01",
+      "target": "sLower",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "comparisonOnly",
+        "reason": "withinReference",
+        "observationMs": 17.5,
+        "comparison": "within",
+        "historyIds": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "historyDayCount": 4,
+        "baseline": {
+          "lowerMs": 17.5,
+          "medianMs": 25,
+          "upperMs": 32.5
+        },
+        "score": null
+      }
+    },
+    {
+      "id": "P2-08-sdnn-upper-inclusive",
+      "model": "M01",
+      "target": "sUpper",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "comparisonOnly",
+        "reason": "withinReference",
+        "observationMs": 32.5,
+        "comparison": "within",
+        "historyIds": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "historyDayCount": 4,
+        "baseline": {
+          "lowerMs": 17.5,
+          "medianMs": 25,
+          "upperMs": 32.5
+        },
+        "score": null
+      }
+    },
+    {
+      "id": "P2-09-sdnn-no-baseline",
+      "model": "M01",
+      "target": "sTarget",
+      "history": "sdEmpty",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "buildingBaseline",
+        "reason": "insufficientHistory",
+        "observationMs": 25,
+        "historyIds": [],
+        "baseline": null,
+        "comparison": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-10-sdnn-insufficient-distinct-days",
+      "model": "M01",
+      "target": "sTarget",
+      "history": "sdDense",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "buildingBaseline",
+        "reason": "insufficientHistory",
+        "historyIds": [
+          "sDense1",
+          "sDense2",
+          "sDense3",
+          "sDense4"
+        ],
+        "historyDayCount": 1,
+        "baseline": null,
+        "comparison": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-11-sdnn-flat-reference",
+      "model": "M01",
+      "target": "sTarget",
+      "history": "sdFlat",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "buildingBaseline",
+        "reason": "flatReference",
+        "baseline": {
+          "lowerMs": 25,
+          "medianMs": 25,
+          "upperMs": 25
+        },
+        "comparison": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-12-sdnn-active",
+      "model": "M01",
+      "target": "sActive",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "contextExcluded",
+        "reason": "nonRestContext",
+        "observationMs": 25,
+        "comparison": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-13-sdnn-context-unknown",
+      "model": "M01",
+      "target": "sUnknown",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "contextExcluded",
+        "reason": "nonRestContext",
+        "comparison": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-14-sdnn-source-unknown",
+      "model": "M01",
+      "target": "sNoSource",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "contextExcluded",
+        "reason": "missingProvenance",
+        "comparison": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-15-sdnn-invalid-target",
+      "model": "M01",
+      "target": "sInvalid",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "invalidData",
+        "reason": "invalidSDNN",
+        "observationMs": null,
+        "comparison": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-16-sdnn-invalid-time",
+      "model": "M01",
+      "target": "sClock",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "invalidData",
+        "reason": "invalidTime",
+        "observationMs": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-17-sdnn-no-target",
+      "model": "M01",
+      "target": null,
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "noVisibleSamples",
+        "reason": "noTarget",
+        "observationMs": null,
+        "measuredAt": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-18-sdnn-not-in-snapshot",
+      "model": "M01",
+      "target": "sInvisible",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762565200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "noVisibleSamples",
+        "reason": "targetNotVisible",
+        "observationMs": null,
+        "measuredAt": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-19-sdnn-policy-missing",
+      "model": "M01",
+      "target": "sTarget",
+      "history": "sdMixed",
+      "policy": null,
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "policyUnavailable",
+        "reason": "missingFixturePolicy",
+        "observationMs": 25,
+        "comparison": null,
+        "baseline": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-20-sdnn-freshness-boundary",
+      "model": "M01",
+      "target": "sTarget",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762570860,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "comparisonOnly",
+        "reason": "withinReference",
+        "observationMs": 25,
+        "comparison": "within",
+        "historyIds": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "historyDayCount": 4,
+        "baseline": {
+          "lowerMs": 17.5,
+          "medianMs": 25,
+          "upperMs": 32.5
+        },
+        "score": null
+      }
+    },
+    {
+      "id": "P2-21-sdnn-stale",
+      "model": "M01",
+      "target": "sTarget",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762570861,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "stale",
+        "reason": "fixtureFreshnessExceeded",
+        "observationMs": 25,
+        "baseline": null,
+        "comparison": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-22-rmssd-rest-28",
+      "model": "M02",
+      "target": "rTarget",
+      "history": "rmMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "comparisonOnly",
+        "reason": "withinReference",
+        "observationMs": 25,
+        "comparison": "within",
+        "historyIds": [
+          "r1",
+          "r2",
+          "r3",
+          "r4"
+        ],
+        "historyDayCount": 4,
+        "baseline": {
+          "lowerMs": 17.5,
+          "medianMs": 25,
+          "upperMs": 32.5
+        },
+        "intervalCount": 3,
+        "pairCount": 2,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-23-rmssd-rest-30",
+      "model": "M02",
+      "target": "rTarget",
+      "history": "rmMixed",
+      "policy": "window30",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "comparisonOnly",
+        "reason": "withinReference",
+        "observationMs": 25,
+        "comparison": "within",
+        "historyIds": [
+          "r6",
+          "r5",
+          "r1",
+          "r2",
+          "r3",
+          "r4"
+        ],
+        "historyDayCount": 6,
+        "baseline": {
+          "lowerMs": 22.5,
+          "medianMs": 35,
+          "upperMs": 47.5
+        },
+        "intervalCount": 3,
+        "pairCount": 2,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-24-rmssd-gaps",
+      "model": "M02",
+      "target": "rGapped",
+      "history": "rmMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "comparisonOnly",
+        "reason": "aboveReference",
+        "observationMs": 144.33756729740645,
+        "comparison": "above",
+        "historyIds": [
+          "r1",
+          "r2",
+          "r3",
+          "r4"
+        ],
+        "historyDayCount": 4,
+        "baseline": {
+          "lowerMs": 17.5,
+          "medianMs": 25,
+          "upperMs": 32.5
+        },
+        "intervalCount": 5,
+        "pairCount": 3,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-25-rmssd-insufficient-pairs",
+      "model": "M02",
+      "target": "rTooShort",
+      "history": "rmMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "invalidData",
+        "reason": "tooFewAdjacentPairs",
+        "intervalCount": 2,
+        "pairCount": 1,
+        "observationMs": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-26-rmssd-singleton-segments",
+      "model": "M02",
+      "target": "rSingletonRuns",
+      "history": "rmMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "invalidData",
+        "reason": "tooFewAdjacentPairs",
+        "intervalCount": 2,
+        "pairCount": 0,
+        "observationMs": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-27-rmssd-incomplete",
+      "model": "M02",
+      "target": "rIncomplete",
+      "history": "rmMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "invalidData",
+        "reason": "incompleteSeries",
+        "observationMs": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-28-rmssd-invalid-interval",
+      "model": "M02",
+      "target": "rInvalid",
+      "history": "rmMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "invalidData",
+        "reason": "invalidIntervals",
+        "observationMs": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-29-rmssd-missing-intervals",
+      "model": "M02",
+      "target": "rMissing",
+      "history": "rmMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "invalidData",
+        "reason": "missingIntervals",
+        "observationMs": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-30-rmssd-never-uses-sdnn-baseline",
+      "model": "M02",
+      "target": "rTarget",
+      "history": "rmWithoutSeries",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "buildingBaseline",
+        "reason": "insufficientHistory",
+        "observationMs": 25,
+        "historyIds": [],
+        "baseline": null,
+        "comparison": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-31-baevsky-lowest-modal-bin",
+      "model": "M03",
+      "target": "iTied",
+      "history": "rmMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "researchIndexOnly",
+        "reason": "rawBaevskyIndex",
+        "rawSI": 550.9641873278237,
+        "modalCenterMs": 825,
+        "intervalCount": 4,
+        "historyIds": [],
+        "comparison": null,
+        "baseline": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-32-baevsky-shifted-origin",
+      "model": "M03",
+      "target": "iTied",
+      "history": "sdEmpty",
+      "policy": "shiftedBins",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "researchIndexOnly",
+        "reason": "rawBaevskyIndex",
+        "rawSI": 568.1818181818181,
+        "modalCenterMs": 800,
+        "intervalCount": 4,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-33-baevsky-unique-mode",
+      "model": "M03",
+      "target": "iUnique",
+      "history": "sdEmpty",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "researchIndexOnly",
+        "reason": "rawBaevskyIndex",
+        "rawSI": 454.54545454545456,
+        "modalCenterMs": 825,
+        "intervalCount": 4,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-34-baevsky-zero-range",
+      "model": "M03",
+      "target": "rConstant",
+      "history": "sdEmpty",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "invalidData",
+        "reason": "zeroIntervalRange",
+        "rawSI": null,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-35-baevsky-insufficient",
+      "model": "M03",
+      "target": "iFew",
+      "history": "sdEmpty",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "invalidData",
+        "reason": "tooFewIntervals",
+        "rawSI": null,
+        "intervalCount": 2,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-36-baevsky-gap",
+      "model": "M03",
+      "target": "iGapped",
+      "history": "sdEmpty",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "invalidData",
+        "reason": "researchIndexRequiresContinuousSegment",
+        "rawSI": null,
+        "intervalCount": 4,
+        "score": null
+      }
+    },
+    {
+      "id": "P2-37-sdnn-rmssd-only-target",
+      "model": "M01",
+      "target": "rTarget",
+      "history": "sdMixed",
+      "policy": "window28",
+      "asOf": 1762564200,
+      "knownBy": 1762564200,
+      "expect": {
+        "status": "invalidData",
+        "reason": "missingSDNN",
+        "observationMs": null,
+        "score": null
+      }
+    }
+  ]
+}
