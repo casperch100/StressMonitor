@@ -1,0 +1,54 @@
+import Foundation
+import StressDomain
+import StressApplication
+
+public struct MockHealthDataProvider: HealthDataProvider {
+    public enum Scenario: Sendable { case typical, missing, stale, invalid, active, queryError }
+
+    private let scenario: Scenario
+    private let fixedCalendar: Calendar?
+
+    public init(scenario: Scenario = .typical, calendar: Calendar? = nil) {
+        self.scenario = scenario
+        self.fixedCalendar = calendar
+    }
+
+    public func authorize() async -> Access { .completed }
+
+    public func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch] {
+        if scenario == .missing { return Dictionary(uniqueKeysWithValues: Metric.allCases.map { ($0, Batch(.noVisibleSamples)) }) }
+        if scenario == .queryError { return Dictionary(uniqueKeysWithValues: Metric.allCases.map { ($0, Batch(.unavailable)) }) }
+
+        var calendar = fixedCalendar ?? Calendar(identifier: .gregorian)
+        if fixedCalendar == nil { calendar.timeZone = .autoupdatingCurrent }
+        let bucket = (asOf.timeIntervalSince1970 / 900).rounded(.down) * 900
+        let latest = Date(timeIntervalSince1970: bucket - (scenario == .stale ? 3 * 3_600 : 300))
+        let profile = Profile(source: "synthetic-watch", protocolID: "fixture-v1", context: .rest, durationGroup: "short")
+
+        func sample(_ metric: Metric, _ value: Double, end: Date, context: Context = .rest) -> Sample {
+            let key = Profile(source: profile.source, protocolID: profile.protocolID, context: context, durationGroup: profile.durationGroup)
+            return Sample(id: "mock/\(metric.rawValue)/\(end.timeIntervalSince1970)",
+                          metric: metric, value: value, unit: metric.unit,
+                          start: end.addingTimeInterval(-60), end: end, observedAt: end.addingTimeInterval(15), profile: key)
+        }
+        let history: [(Int, Double)] = [(-18, 28), (-12, 36), (-8, 42), (-6, 53), (-4, 51), (-2, 38), (-1, 48)]
+        var hrv = history.compactMap { day, value in
+            calendar.date(byAdding: .day, value: day, to: latest).map { sample(.sdnn, value, end: $0) }
+        }
+        hrv.append(sample(.sdnn, 40, end: latest.addingTimeInterval(-100 * 60)))
+        hrv.append(sample(.sdnn, 47, end: latest.addingTimeInterval(-50 * 60)))
+        let target = sample(.sdnn, scenario == .invalid ? -1 : 43, end: latest, context: scenario == .active ? .active : .rest)
+        hrv.append(target)
+        let heart = sample(.heartRate, 68, end: latest.addingTimeInterval(-120))
+        let resting = sample(.restingHeartRate, 56, end: latest.addingTimeInterval(-3_600))
+        return [
+            .sdnn: Batch(.observed, samples: hrv.filter { $0.end >= since }, latestID: target.id),
+            .heartRate: Batch(.observed, samples: [heart], latestID: heart.id),
+            .restingHeartRate: Batch(.observed, samples: [resting], latestID: resting.id),
+            .heartbeatSeries: Batch(.observed, series: SeriesEvidence(
+                beats: 48, gapCount: 1, longestSegment: 28, sampleID: "mock/heartbeat/\(bucket)",
+                measuredAt: latest, observedAt: asOf
+            )),
+        ]
+    }
+}

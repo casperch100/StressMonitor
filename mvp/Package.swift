@@ -1,0 +1,24 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "StressMonitorMVP",
+    defaultLocalization: "zh-Hant",
+    platforms: [.iOS(.v17), .macOS(.v14)],
+    products: [
+        .library(name: "StressUI", targets: ["StressUI"]),
+        .executable(name: "MVPChecks", targets: ["MVPChecks"]),
+        .executable(name: "StressMonitorPreview", targets: ["StressMonitorPreview"]),
+    ],
+    targets: [
+        .target(name: "StressDomain"),
+        .target(name: "StressApplication", dependencies: ["StressDomain"]),
+        .target(name: "StressInfrastructure", dependencies: ["StressApplication", "StressDomain"]),
+        .target(name: "StressUI", dependencies: ["StressApplication", "StressDomain", "StressInfrastructure"]),
+        .executableTarget(name: "MVPChecks", dependencies: ["StressDomain", "StressApplication", "StressInfrastructure"]),
+        .executableTarget(
+            name: "StressMonitorPreview", dependencies: ["StressUI"],
+            path: "iPhone", exclude: ["Info.plist", "StressMonitor.entitlements"]
+        ),
+    ]
+)

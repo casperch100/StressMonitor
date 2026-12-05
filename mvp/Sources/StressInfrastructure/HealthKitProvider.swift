@@ -1,0 +1,222 @@
+import Foundation
+@preconcurrency import HealthKit
+import StressApplication
+import StressDomain
+
+// RQ-001–005. This adapter uses only HealthKit read operations.
+public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
+    private let store = HKHealthStore()
+    public init() {}
+
+    public func authorize() async -> Access {
+        guard HKHealthStore.isHealthDataAvailable() else { return .unsupported }
+        do {
+            let types = try Set<HKObjectType>(Metric.allCases.map { try sampleType($0) })
+            try await store.requestAuthorization(toShare: [], read: types)
+            return Task.isCancelled ? .cancelled : .completed
+        } catch let error as HKError where error.code == .errorUserCanceled {
+            return .cancelled
+        } catch {
+            return Task.isCancelled ? .cancelled : .failed
+        }
+    }
+
+    public func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch] {
+        guard HKHealthStore.isHealthDataAvailable() else {
+            return Dictionary(uniqueKeysWithValues: Metric.allCases.map { ($0, Batch(.sourceUnavailable)) })
+        }
+        return await withTaskGroup(of: (Metric, Batch).self) { group in
+            for metric in Metric.allCases {
+                group.addTask {
+                    do {
+                        return (metric, try await self.read(metric, since: since, asOf: asOf, cursor: cursors[metric]))
+                    } catch {
+                        return (metric, Batch(.unavailable))
+                    }
+                }
+            }
+            var output: [Metric: Batch] = [:]
+            for await (metric, batch) in group { output[metric] = batch }
+            return output
+        }
+    }
+
+    private enum QueryError: Error { case unsupportedType, incompletePage, timeout, malformedSeries }
+
+    private func sampleType(_ metric: Metric) throws -> HKSampleType {
+        let identifier: HKQuantityTypeIdentifier
+        switch metric {
+        case .sdnn: identifier = .heartRateVariabilitySDNN
+        case .heartRate: identifier = .heartRate
+        case .restingHeartRate: identifier = .restingHeartRate
+        case .heartbeatSeries: return HKSeriesType.heartbeat()
+        }
+        guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { throw QueryError.unsupportedType }
+        return type
+    }
+
+    private func read(_ metric: Metric, since: Date, asOf: Date, cursor: Cursor?) async throws -> Batch {
+        let type = try sampleType(metric)
+        let window = HKQuery.predicateForSamples(withStart: since, end: asOf, options: .strictEndDate)
+        let latest: HKSample? = try await run { finish in
+            HKSampleQuery(sampleType: type, predicate: window, limit: 1,
+                          sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]) {
+                _, samples, error in
+                if let error { finish(.failure(error)) } else { finish(.success(samples?.first)) }
+            }
+        }
+        if metric == .heartbeatSeries {
+            guard let latest else { return Batch(.noVisibleSamples) }
+            guard let series = latest as? HKHeartbeatSeriesSample else { throw QueryError.unsupportedType }
+            let evidence = try await heartbeatEvidence(series)
+            return Batch(.observed, series: SeriesEvidence(
+                beats: evidence.beats, gapCount: evidence.gapCount, longestSegment: evidence.longestSegment,
+                sampleID: series.uuid.uuidString, measuredAt: series.endDate, observedAt: asOf
+            ))
+        }
+
+        if let latest, !(latest is HKQuantitySample) { throw QueryError.unsupportedType }
+        let latestQuantity = (latest as? HKQuantitySample).map { normalize($0, metric: metric, asOf: asOf) }
+        guard metric == .sdnn else {
+            guard let latestQuantity else { return Batch(.noVisibleSamples) }
+            return Batch(.observed, samples: [latestQuantity], latestID: latestQuantity.id)
+        }
+
+        // The predicate for an anchor is fixed to its original lower bound.
+        let lowerBound = cursor?.lowerBound ?? since
+        let predicate = HKQuery.predicateForSamples(withStart: lowerBound, end: nil, options: .strictEndDate)
+        var anchor: HKQueryAnchor?
+        if let cursor {
+            anchor = try NSKeyedUnarchiver.unarchivedObject(ofClass: HKQueryAnchor.self, from: cursor.data)
+            guard anchor != nil else { throw QueryError.incompletePage }
+        }
+        var samples: [Sample] = []
+        var removed: Set<String> = []
+        let limit = 500
+        for _ in 0..<40 {
+            try Task.checkCancellation()
+            let inputAnchor = anchor
+            let page: Page = try await run { finish in
+                HKAnchoredObjectQuery(type: type, predicate: predicate, anchor: inputAnchor, limit: limit) {
+                    _, additions, deletions, next, error in
+                    if let error {
+                        finish(.failure(error))
+                    } else if let next {
+                        finish(.success(Page(samples: additions ?? [], deletions: deletions ?? [], anchor: next)))
+                    } else {
+                        finish(.failure(QueryError.incompletePage))
+                    }
+                }
+            }
+            for sample in page.samples {
+                guard let quantity = sample as? HKQuantitySample else { throw QueryError.unsupportedType }
+                samples.append(normalize(quantity, metric: metric, asOf: asOf))
+            }
+            for deletion in page.deletions { removed.insert(deletion.uuid.uuidString) }
+            anchor = page.anchor
+            if page.samples.count + page.deletions.count < limit {
+                let changed = !samples.isEmpty || !removed.isEmpty || cursor == nil
+                let availability: Availability = latestQuantity == nil ? .noVisibleSamples : (changed ? .observed : .noChanges)
+                if let latestQuantity { samples.append(latestQuantity) }
+                return Batch(availability, samples: samples, removed: removed,
+                             cursor: Cursor(data: try NSKeyedArchiver.archivedData(
+                                withRootObject: page.anchor, requiringSecureCoding: true
+                             ), lowerBound: lowerBound), latestID: latestQuantity?.id)
+            }
+        }
+        throw QueryError.incompletePage
+    }
+
+    private struct Page: @unchecked Sendable {
+        let samples: [HKSample]
+        let deletions: [HKDeletedObject]
+        let anchor: HKQueryAnchor
+    }
+
+    private func normalize(_ sample: HKQuantitySample, metric: Metric, asOf: Date) -> Sample {
+        let unit: HKUnit = metric == .sdnn
+            ? .secondUnit(with: .milli)
+            : .count().unitDivided(by: .minute())
+        var context: Context = .unknown
+        if metric == .heartRate,
+           (sample.metadata?[HKMetadataKeyHeartRateMotionContext] as? NSNumber)?.intValue == HKHeartRateMotionContext.active.rawValue {
+            context = .active
+        }
+        let revision = sample.sourceRevision
+        let profile = Profile(
+            source: revision.source.bundleIdentifier,
+            protocolID: [revision.productType, revision.version].compactMap { $0 }.joined(separator: "/"),
+            context: context, durationGroup: "unclassified"
+        )
+        return Sample(id: sample.uuid.uuidString, metric: metric,
+                      value: sample.quantity.is(compatibleWith: unit) ? sample.quantity.doubleValue(for: unit) : nil,
+                      unit: metric.unit, start: sample.startDate, end: sample.endDate, observedAt: asOf, profile: profile)
+    }
+
+    private func heartbeatEvidence(_ series: HKHeartbeatSeriesSample) async throws -> SeriesEvidence {
+        let collector = SeriesCollector(expected: series.count, duration: series.endDate.timeIntervalSince(series.startDate))
+        return try await run { finish in
+            HKHeartbeatSeriesQuery(heartbeatSeries: series) { _, offset, gap, done, error in
+                if let error { finish(.failure(error)) }
+                else if let result = collector.receive(offset: offset, gap: gap, done: done) { finish(result) }
+            }
+        }
+    }
+
+    private func run<Value: Sendable>(
+        _ makeQuery: (@escaping @Sendable (Result<Value, Error>) -> Void) -> HKQuery
+    ) async throws -> Value {
+        try await withCheckedThrowingContinuation { continuation in
+            let response = QueryResponse(continuation)
+            let query = makeQuery { _ = response.finish($0) }
+            store.execute(query)
+            DispatchQueue.global().asyncAfter(deadline: .now() + 12) { [store] in
+                if response.finish(.failure(QueryError.timeout)) { store.stop(query) }
+            }
+        }
+    }
+
+    private final class QueryResponse<Value: Sendable>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<Value, Error>?
+        init(_ continuation: CheckedContinuation<Value, Error>) { self.continuation = continuation }
+
+        func finish(_ result: Result<Value, Error>) -> Bool {
+            let waiting = lock.withLock {
+                let current = continuation
+                continuation = nil
+                return current
+            }
+            waiting?.resume(with: result)
+            return waiting != nil
+        }
+    }
+
+    private final class SeriesCollector: @unchecked Sendable {
+        private let lock = NSLock()
+        private let expected: Int
+        private let duration: TimeInterval
+        private var previous: TimeInterval?
+        private var segmentStart: TimeInterval?
+        private var longest: TimeInterval = 0
+        private var beats = 0
+        private var gaps = 0
+
+        init(expected: Int, duration: TimeInterval) { self.expected = expected; self.duration = duration }
+
+        func receive(offset: TimeInterval, gap: Bool, done: Bool) -> Result<SeriesEvidence, Error>? {
+            lock.withLock {
+                guard offset.isFinite, duration.isFinite, offset >= 0, offset <= duration,
+                      previous.map({ $0 < offset }) ?? true else { return .failure(QueryError.malformedSeries) }
+                if gap { gaps += 1 }
+                if gap || segmentStart == nil { segmentStart = offset }
+                if let segmentStart { longest = max(longest, offset - segmentStart) }
+                previous = offset
+                beats += 1
+                guard done else { return nil }
+                guard beats == expected else { return .failure(QueryError.malformedSeries) }
+                return .success(SeriesEvidence(beats: beats, gapCount: gaps, longestSegment: longest))
+            }
+        }
+    }
+}

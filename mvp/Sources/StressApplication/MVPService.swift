@@ -1,0 +1,254 @@
+import Foundation
+import StressDomain
+
+public enum Access: Sendable { case completed, failed, unsupported, cancelled }
+
+public struct Cursor: Codable, Equatable, Sendable {
+    public let data: Data
+    public let lowerBound: Date
+    public init(data: Data, lowerBound: Date) { self.data = data; self.lowerBound = lowerBound }
+}
+
+public struct Batch: Sendable {
+    public let availability: Availability
+    public let samples: [Sample]
+    public let removed: Set<String>
+    public let cursor: Cursor?
+    public let latestID: String?
+    public let series: SeriesEvidence?
+
+    public init(_ availability: Availability, samples: [Sample] = [], removed: Set<String> = [],
+                cursor: Cursor? = nil, latestID: String? = nil, series: SeriesEvidence? = nil) {
+        self.availability = availability
+        self.samples = samples
+        self.removed = removed
+        self.cursor = cursor
+        self.latestID = latestID
+        self.series = series
+    }
+}
+
+public protocol HealthDataProvider: Sendable {
+    func authorize() async -> Access
+    func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch]
+}
+
+public struct SignalState: Codable, Sendable {
+    public var availability: Availability
+    public var latestID: String?
+    public var cursor: Cursor?
+    public var series: SeriesEvidence?
+    public var checkedAt: Date?
+}
+
+public struct Snapshot: Codable, Sendable {
+    public private(set) var schema = 1
+    public var revision = 0
+    public var paused = false
+    public var samples: [String: Sample] = [:]
+    public var assessments: [Assessment] = []
+    public var signals: [Metric: SignalState] = [:]
+    public var lastSuccessfulSyncAt: Date?
+    public init() {}
+}
+
+public protocol SnapshotStore: Sendable {
+    func load() throws -> Snapshot
+    func save(_ snapshot: Snapshot) throws
+}
+
+public struct Dashboard: Sendable {
+    public let current: Assessment
+    public let signals: [Metric: SignalState]
+    public let heartRate: Sample?
+    public let restingHeartRate: Sample?
+    public let days: [TrendDay]
+    public let history: [Assessment]
+    public let lastSuccessfulSyncAt: Date?
+    public let paused: Bool
+    public let storageFailed: Bool
+    public let revision: Int
+}
+
+public actor MVPService {
+    private let provider: any HealthDataProvider
+    private let store: any SnapshotStore
+    private let policy: ResearchPolicy?
+    private let clock: @Sendable () -> Date
+    private let calendar: @Sendable () -> Calendar
+    private var state: Snapshot?
+    private var storageFailed = false
+    private var refreshing = false
+
+    public init(provider: any HealthDataProvider, store: any SnapshotStore, policy: ResearchPolicy?,
+                clock: @escaping @Sendable () -> Date = { Date() },
+                calendar: @escaping @Sendable () -> Calendar = {
+                    var calendar = Calendar(identifier: .gregorian)
+                    calendar.timeZone = .autoupdatingCurrent
+                    return calendar
+                }) {
+        self.provider = provider
+        self.store = store
+        self.policy = policy
+        self.clock = clock
+        self.calendar = calendar
+    }
+
+    public func authorize() async -> Access {
+        guard let snapshot = load(), !snapshot.paused else { return .failed }
+        return await provider.authorize()
+    }
+
+    public func refresh() async -> Dashboard {
+        guard !refreshing, let snapshot = load(), !snapshot.paused else { return dashboard() }
+        refreshing = true
+        defer { refreshing = false }
+        let asOf = clock()
+        let grouping = calendar()
+        // Query coverage is an engineering limit. Comparison settings are defined separately.
+        guard let since = grouping.date(byAdding: .day, value: -35, to: asOf) else { return dashboard() }
+        let cursors = snapshot.signals.compactMapValues(\.cursor)
+        let batches = await provider.read(since: since, asOf: asOf, cursors: cursors)
+        // BR-14, BR-17. A pause or clear during a query invalidates the in-flight result.
+        guard !Task.isCancelled, state?.revision == snapshot.revision, state?.paused == false else { return dashboard() }
+
+        var next = snapshot
+        next.revision += 1
+        var success = false
+        var rebuildHistory = false
+        var deletions: Set<String> = []
+        for metric in Metric.allCases {
+            let batch = batches[metric] ?? Batch(.unavailable)
+            var signal = next.signals[metric] ?? SignalState(availability: .unknown)
+            signal.checkedAt = asOf
+            signal.availability = batch.availability
+
+            if batch.availability == .unavailable || batch.availability == .sourceUnavailable || batch.availability == .unknown {
+                next.signals[metric] = signal
+                continue
+            }
+            let oldCursor = signal.cursor
+            let removed = Set(batch.removed.filter { next.samples[$0]?.metric == metric })
+            for id in removed { next.samples.removeValue(forKey: id) }
+            deletions.formUnion(removed)
+
+            for sample in batch.samples where metric != .heartbeatSeries && sample.metric == metric && !removed.contains(sample.id) {
+                if next.samples[sample.id] == nil {
+                    next.samples[sample.id] = sample
+                    if metric == .sdnn { rebuildHistory = true }
+                }
+            }
+            if metric == .sdnn, !removed.isEmpty { rebuildHistory = true }
+            if (metric == .heartRate || metric == .restingHeartRate), let latest = batch.latestID {
+                next.samples = next.samples.filter { $0.value.metric != metric || $0.key == latest }
+            }
+            signal.cursor = batch.cursor ?? oldCursor
+            if batch.availability != .noChanges || batch.latestID != nil { signal.latestID = batch.latestID }
+            if let evidence = batch.series {
+                if let previous = signal.series, let id = evidence.sampleID, previous.sampleID == id {
+                    signal.series = SeriesEvidence(
+                        beats: evidence.beats, gapCount: evidence.gapCount, longestSegment: evidence.longestSegment,
+                        sampleID: id, measuredAt: evidence.measuredAt, observedAt: previous.observedAt ?? evidence.observedAt
+                    )
+                } else {
+                    signal.series = evidence
+                }
+            } else if batch.availability != .noChanges {
+                signal.series = nil
+            }
+            next.signals[metric] = signal
+            success = true
+        }
+
+        if !deletions.isEmpty {
+            next.assessments.removeAll { !$0.evidence.allSatisfy { !deletions.contains($0) } }
+        }
+        if rebuildHistory {
+            let samples = next.samples.values.filter { $0.metric == .sdnn }
+            var lastByID: [String: Assessment] = [:]
+            for item in next.assessments {
+                if let id = item.sampleID { lastByID[id] = item }
+            }
+            for sample in samples.sorted(by: Analysis.byMeasurement) where sample.end <= asOf {
+                let assessment = Analysis.assess(sample, history: samples, asOf: asOf, knownBy: asOf,
+                                                calendar: grouping, policy: policy, availability: .observed,
+                                                historical: true)
+                if lastByID[sample.id]?.hasSameEvidence(as: assessment) != true {
+                    next.assessments.append(assessment)
+                }
+            }
+        }
+        if success { next.lastSuccessfulSyncAt = asOf }
+        commit(next)
+        return dashboard()
+    }
+
+    public func setPaused(_ paused: Bool) -> Dashboard {
+        guard var next = load(), next.paused != paused else { return dashboard() }
+        next.revision += 1
+        next.paused = paused
+        commit(next)
+        return dashboard()
+    }
+
+    public func clear() -> Dashboard {
+        var next = Snapshot()
+        next.revision = (load()?.revision ?? 0) + 1
+        next.paused = true
+        commit(next)
+        return dashboard()
+    }
+
+    public func dashboard() -> Dashboard {
+        let snapshot = load() ?? Snapshot()
+        let asOf = clock()
+        let grouping = calendar()
+        let sdnn = snapshot.signals[.sdnn]
+        let target = sdnn?.latestID.flatMap { snapshot.samples[$0] }
+
+        func visible(_ metric: Metric) -> Sample? {
+            guard let signal = snapshot.signals[metric],
+                  signal.availability == .observed || signal.availability == .noChanges,
+                  let id = signal.latestID, let sample = snapshot.samples[id], sample.isValid(at: asOf) else { return nil }
+            return sample
+        }
+        let values = Array(snapshot.samples.values)
+        let days = Trends.days(in: values, count: 7, asOf: asOf, calendar: grouping)
+        let start = days.first?.date ?? asOf
+        let history = snapshot.assessments.filter { item in
+            guard let measured = item.measuredAt else { return false }
+            return measured >= start && measured <= asOf
+        }.sorted { ($0.measuredAt ?? .distantPast, $0.calculatedAt, $0.id) > ($1.measuredAt ?? .distantPast, $1.calculatedAt, $1.id) }
+        return Dashboard(
+            current: Analysis.assess(target, history: values, asOf: asOf, knownBy: asOf,
+                                    calendar: grouping, policy: policy, availability: sdnn?.availability ?? .unknown,
+                                    paused: snapshot.paused, storageFailed: storageFailed),
+            signals: snapshot.signals, heartRate: visible(.heartRate), restingHeartRate: visible(.restingHeartRate),
+            days: days, history: history, lastSuccessfulSyncAt: snapshot.lastSuccessfulSyncAt,
+            paused: snapshot.paused, storageFailed: storageFailed, revision: snapshot.revision
+        )
+    }
+
+    private func load() -> Snapshot? {
+        if let state { return state }
+        do {
+            let loaded = try store.load()
+            state = loaded
+            storageFailed = false
+            return loaded
+        } catch {
+            storageFailed = true
+            return nil
+        }
+    }
+
+    private func commit(_ next: Snapshot) {
+        do {
+            try store.save(next)
+            state = next
+            storageFailed = false
+        } catch {
+            storageFailed = true
+        }
+    }
+}
