@@ -112,6 +112,7 @@ public actor MVPService {
         // BR-14, BR-17. A pause or clear during a query invalidates the in-flight result.
         guard !Task.isCancelled, state?.revision == snapshot.revision, state?.paused == false else { return dashboard() }
 
+        let completedAt = clock()
         var next = snapshot
         next.revision += 1
         var success = false
@@ -120,10 +121,15 @@ public actor MVPService {
         for metric in Metric.allCases {
             let batch = batches[metric] ?? Batch(.unavailable)
             var signal = next.signals[metric] ?? SignalState(availability: .unknown)
-            signal.checkedAt = asOf
+            signal.checkedAt = completedAt
             signal.availability = batch.availability
 
             if batch.availability == .unavailable || batch.availability == .sourceUnavailable || batch.availability == .unknown {
+                next.signals[metric] = signal
+                continue
+            }
+            guard batch.samples.allSatisfy({ $0.metric == metric && $0.hasFiniteTimestamps }) else {
+                signal.availability = .unavailable
                 next.signals[metric] = signal
                 continue
             }
@@ -132,11 +138,12 @@ public actor MVPService {
             for id in removed { next.samples.removeValue(forKey: id) }
             deletions.formUnion(removed)
 
-            for sample in batch.samples where metric != .heartbeatSeries && sample.metric == metric && !removed.contains(sample.id) {
-                if next.samples[sample.id] == nil {
-                    next.samples[sample.id] = sample
-                    if metric == .sdnn { rebuildHistory = true }
+            for sample in batch.samples where metric != .heartbeatSeries && !removed.contains(sample.id) {
+                if let prior = next.samples[sample.id], !canReobserve(sample, replacing: prior, at: completedAt) {
+                    continue
                 }
+                next.samples[sample.id] = sample
+                if metric == .sdnn { rebuildHistory = true }
             }
             if metric == .sdnn, !removed.isEmpty { rebuildHistory = true }
             if (metric == .heartRate || metric == .restingHeartRate), let latest = batch.latestID {
@@ -169,8 +176,8 @@ public actor MVPService {
             for item in next.assessments {
                 if let id = item.sampleID { lastByID[id] = item }
             }
-            for sample in samples.sorted(by: Analysis.byMeasurement) where sample.end <= asOf {
-                let assessment = Analysis.assess(sample, history: samples, asOf: asOf, knownBy: asOf,
+            for sample in samples.sorted(by: Analysis.byMeasurement) where sample.end <= completedAt {
+                let assessment = Analysis.assess(sample, history: samples, asOf: completedAt, knownBy: completedAt,
                                                 calendar: grouping, policy: policy, availability: .observed,
                                                 historical: true)
                 if lastByID[sample.id]?.hasSameEvidence(as: assessment) != true {
@@ -178,7 +185,7 @@ public actor MVPService {
                 }
             }
         }
-        if success { next.lastSuccessfulSyncAt = asOf }
+        if success { next.lastSuccessfulSyncAt = completedAt }
         commit(next)
         return dashboard()
     }
@@ -209,7 +216,8 @@ public actor MVPService {
         func visible(_ metric: Metric) -> Sample? {
             guard let signal = snapshot.signals[metric],
                   signal.availability == .observed || signal.availability == .noChanges,
-                  let id = signal.latestID, let sample = snapshot.samples[id], sample.isValid(at: asOf) else { return nil }
+                  let id = signal.latestID, let sample = snapshot.samples[id], sample.metric == metric,
+                  sample.isValid(at: asOf) else { return nil }
             return sample
         }
         let values = Array(snapshot.samples.values)
@@ -227,6 +235,13 @@ public actor MVPService {
             days: days, history: history, lastSuccessfulSyncAt: snapshot.lastSuccessfulSyncAt,
             paused: snapshot.paused, storageFailed: storageFailed, revision: snapshot.revision
         )
+    }
+
+    // RQ-006, RQ-011 and an immutable sample identity. Only an invalid early sighting may recover.
+    private func canReobserve(_ sample: Sample, replacing prior: Sample, at time: Date) -> Bool {
+        prior.observedAt < prior.end && sample.isValid(at: time) &&
+        sample.metric == prior.metric && sample.value == prior.value && sample.unit == prior.unit &&
+        sample.start == prior.start && sample.end == prior.end && sample.profile == prior.profile
     }
 
     private func load() -> Snapshot? {

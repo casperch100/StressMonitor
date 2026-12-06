@@ -238,6 +238,85 @@ private func corruptStore(_ disk: LocalStore) async throws {
     try require(cleared.paused && !cleared.storageFailed, "explicit clear recovers unusable store")
 }
 
+private final class TestClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current: Date
+
+    init(_ start: Date) { current = start }
+
+    func date() -> Date { lock.withLock { current } }
+
+    func advance(_ seconds: TimeInterval) {
+        lock.withLock { current = current.addingTimeInterval(seconds) }
+    }
+}
+
+private func inFlightMeasurement(_ disk: LocalStore) async throws {
+    let provider = PendingProvider()
+    let clock = TestClock(now)
+    let app = MVPService(provider: provider, store: disk, policy: nil, clock: clock.date, calendar: utc)
+
+    let pending = Task { await app.refresh() }
+    await provider.waitUntilRead()
+    let sample = makeSample("late-during-read", end: now.addingTimeInterval(15))
+    clock.advance(20)
+    let token = Cursor(data: Data([1]), lowerBound: now)
+    await provider.deliver([.sdnn: Batch(.observed, samples: [sample], cursor: token, latestID: sample.id)])
+    let result = await pending.value
+
+    try require(result.current.value == sample.value, "new valid quantity should be visible")
+    try require(result.history.contains { $0.sampleID == sample.id && $0.value == sample.value },
+                "a valid quantity arriving during the query is not lost from history")
+    try require(result.history.first?.calculatedAt == clock.date(), "history calculated after seeing the sample")
+    try require(result.lastSuccessfulSyncAt == clock.date() && result.signals[.sdnn]?.cursor == token, "completed sync and cursor")
+}
+
+private func futureObservationRecovery(_ disk: LocalStore) async throws {
+    let clock = TestClock(now)
+    let valid = makeSample("future-replayed", end: now.addingTimeInterval(15))
+    let early = Sample(id: valid.id, metric: valid.metric, value: valid.value, unit: valid.unit,
+                       start: valid.start, end: valid.end, observedAt: now, profile: valid.profile)
+    let provider = SequenceProvider([
+        [.sdnn: Batch(.observed, samples: [early], latestID: early.id)],
+        [.sdnn: Batch(.observed, samples: [valid], latestID: valid.id)],
+        [.sdnn: Batch(.observed, samples: [valid], latestID: valid.id)],
+    ])
+    let app = MVPService(provider: provider, store: disk, policy: nil, clock: clock.date, calendar: utc)
+
+    let rejected = await app.refresh()
+    try require(rejected.current.status == .invalidData && rejected.current.value == nil, "future sample is rejected")
+    clock.advance(20)
+    let recovered = await app.refresh()
+    try require(recovered.current.value == valid.value && recovered.current.status == .policyUnavailable,
+                "same quantity can recover after a valid reobservation")
+    try require(recovered.history.contains { $0.sampleID == valid.id && $0.value == valid.value },
+                "recovered quantity contributes to history")
+    let replayed = await app.refresh()
+    try require(replayed.history == recovered.history, "replaying an accepted quantity does not duplicate history")
+}
+
+private func malformedBatchIsolation(_ disk: LocalStore) async throws {
+    let target = makeSample("stored", end: now.addingTimeInterval(-30))
+    let nonfinite = Sample(id: "nonfinite", metric: .sdnn, value: 20, unit: Metric.sdnn.unit,
+                           start: Date(timeIntervalSince1970: -.infinity), end: target.end, observedAt: now)
+    let heart = makeSample("valid-heart", .heartRate, value: 72, end: target.end)
+    let oldCursor = Cursor(data: Data([1]), lowerBound: now)
+    let invalidCursor = Cursor(data: Data([2]), lowerBound: now)
+    let provider = SequenceProvider([
+        [.sdnn: Batch(.observed, samples: [target], cursor: oldCursor, latestID: target.id)],
+        [.sdnn: Batch(.observed, samples: [nonfinite], removed: [target.id], cursor: invalidCursor, latestID: nonfinite.id),
+         .heartRate: Batch(.observed, samples: [heart], latestID: heart.id)],
+    ])
+    let app = service(provider, disk)
+    _ = await app.refresh()
+    let view = await app.refresh()
+    let local = try disk.load()
+    try require(!view.storageFailed && view.current.reason == .queryUnavailable, "invalid SDNN batch is isolated")
+    try require(view.heartRate?.value == 72 && local.samples[heart.id] != nil, "valid type commits independently")
+    try require(local.samples[target.id] != nil && local.samples[nonfinite.id] == nil, "failed type data is unchanged")
+    try require(local.signals[.sdnn]?.cursor == oldCursor, "failed type anchor does not advance")
+}
+
 private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("Mock flow, persisted history, and closed score", offlineFlow),
     ("Missing, stale, malformed, active and failed health queries", abnormalPaths),
@@ -246,6 +325,9 @@ private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("Atomic revision, retry, pause, clear and reopen", rollbackAndClear),
     ("Clear invalidates a suspended provider read", inFlightClear),
     ("Corrupt local state can be explicitly cleared", corruptStore),
+    ("Observation arriving between request and completion", inFlightMeasurement),
+    ("Reobservation recovers a future-dated input", futureObservationRecovery),
+    ("Malformed timestamps cannot advance a type cursor", malformedBatchIsolation),
 ]
 
 let base = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? NSTemporaryDirectory(), isDirectory: true)

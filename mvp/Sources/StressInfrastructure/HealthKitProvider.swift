@@ -41,7 +41,7 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
         }
     }
 
-    private enum QueryError: Error { case unsupportedType, incompletePage, timeout, malformedSeries }
+    private enum QueryError: Error { case unsupportedType, incompletePage, timeout }
 
     private func sampleType(_ metric: Metric) throws -> HKSampleType {
         let identifier: HKQuantityTypeIdentifier
@@ -65,18 +65,19 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
                 if let error { finish(.failure(error)) } else { finish(.success(samples?.first)) }
             }
         }
+        let latestObservedAt = Date()
         if metric == .heartbeatSeries {
             guard let latest else { return Batch(.noVisibleSamples) }
             guard let series = latest as? HKHeartbeatSeriesSample else { throw QueryError.unsupportedType }
             let evidence = try await heartbeatEvidence(series)
             return Batch(.observed, series: SeriesEvidence(
                 beats: evidence.beats, gapCount: evidence.gapCount, longestSegment: evidence.longestSegment,
-                sampleID: series.uuid.uuidString, measuredAt: series.endDate, observedAt: asOf
+                sampleID: series.uuid.uuidString, measuredAt: series.endDate, observedAt: latestObservedAt
             ))
         }
 
         if let latest, !(latest is HKQuantitySample) { throw QueryError.unsupportedType }
-        let latestQuantity = (latest as? HKQuantitySample).map { normalize($0, metric: metric, asOf: asOf) }
+        let latestQuantity = (latest as? HKQuantitySample).map { normalize($0, metric: metric, observedAt: latestObservedAt) }
         guard metric == .sdnn else {
             guard let latestQuantity else { return Batch(.noVisibleSamples) }
             return Batch(.observed, samples: [latestQuantity], latestID: latestQuantity.id)
@@ -108,16 +109,17 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
                     }
                 }
             }
+            let pageObservedAt = Date()
             for sample in page.samples {
                 guard let quantity = sample as? HKQuantitySample else { throw QueryError.unsupportedType }
-                samples.append(normalize(quantity, metric: metric, asOf: asOf))
+                samples.append(normalize(quantity, metric: metric, observedAt: pageObservedAt))
             }
             for deletion in page.deletions { removed.insert(deletion.uuid.uuidString) }
             anchor = page.anchor
             if page.samples.count + page.deletions.count < limit {
                 let changed = !samples.isEmpty || !removed.isEmpty || cursor == nil
                 let availability: Availability = latestQuantity == nil ? .noVisibleSamples : (changed ? .observed : .noChanges)
-                if let latestQuantity { samples.append(latestQuantity) }
+                if let latestQuantity { samples.insert(latestQuantity, at: 0) }
                 return Batch(availability, samples: samples, removed: removed,
                              cursor: Cursor(data: try NSKeyedArchiver.archivedData(
                                 withRootObject: page.anchor, requiringSecureCoding: true
@@ -133,7 +135,7 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
         let anchor: HKQueryAnchor
     }
 
-    private func normalize(_ sample: HKQuantitySample, metric: Metric, asOf: Date) -> Sample {
+    private func normalize(_ sample: HKQuantitySample, metric: Metric, observedAt: Date) -> Sample {
         let unit: HKUnit = metric == .sdnn
             ? .secondUnit(with: .milli)
             : .count().unitDivided(by: .minute())
@@ -150,7 +152,7 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
         )
         return Sample(id: sample.uuid.uuidString, metric: metric,
                       value: sample.quantity.is(compatibleWith: unit) ? sample.quantity.doubleValue(for: unit) : nil,
-                      unit: metric.unit, start: sample.startDate, end: sample.endDate, observedAt: asOf, profile: profile)
+                      unit: metric.unit, start: sample.startDate, end: sample.endDate, observedAt: observedAt, profile: profile)
     }
 
     private func heartbeatEvidence(_ series: HKHeartbeatSeriesSample) async throws -> SeriesEvidence {
@@ -194,28 +196,19 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
 
     private final class SeriesCollector: @unchecked Sendable {
         private let lock = NSLock()
-        private let expected: Int
-        private let duration: TimeInterval
-        private var previous: TimeInterval?
-        private var segmentStart: TimeInterval?
-        private var longest: TimeInterval = 0
-        private var beats = 0
-        private var gaps = 0
+        private var accumulator: HeartbeatAccumulator
 
-        init(expected: Int, duration: TimeInterval) { self.expected = expected; self.duration = duration }
+        init(expected: Int, duration: TimeInterval) {
+            accumulator = HeartbeatAccumulator(expected: expected, duration: duration)
+        }
 
         func receive(offset: TimeInterval, gap: Bool, done: Bool) -> Result<SeriesEvidence, Error>? {
             lock.withLock {
-                guard offset.isFinite, duration.isFinite, offset >= 0, offset <= duration,
-                      previous.map({ $0 < offset }) ?? true else { return .failure(QueryError.malformedSeries) }
-                if gap { gaps += 1 }
-                if gap || segmentStart == nil { segmentStart = offset }
-                if let segmentStart { longest = max(longest, offset - segmentStart) }
-                previous = offset
-                beats += 1
-                guard done else { return nil }
-                guard beats == expected else { return .failure(QueryError.malformedSeries) }
-                return .success(SeriesEvidence(beats: beats, gapCount: gaps, longestSegment: longest))
+                do {
+                    return try accumulator.receive(offset: offset, gap: gap, done: done).map { .success($0) }
+                } catch {
+                    return .failure(error)
+                }
             }
         }
     }

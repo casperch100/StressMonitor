@@ -1,6 +1,6 @@
 # 16 測試計畫
 
-Phase 0 已定義案例；以下產品案例均待執行。Domain 以 Swift Testing 或 XCTest 搭配注入時鐘、時區、fixture provider 及本機測試 repository；HealthKit Adapter 使用 stub 為主，XCUI 測 iPhone 正常入口，真機另測簽署、同步及資料保護。CI 計畫在 GitHub Actions 設合成資料與真機分隔的關卡，版本在環境確認後鎖定。
+本頁保留 Phase 0 定義的案例。Phase 4 以 SwiftPM 合成檢查執行可在 macOS 驗證的 Domain 與整合案例，使用注入時鐘、時區及隔離本機目錄。HealthKit 用原生介面與合成資料取證，iPhone XCUI、簽署、同步及資料保護仍待裝置驗證。結果見 [Phase 4 驗證報告](23-phase4-verification.md) 與 [UAT 驗收計畫](24-uat-plan.md)。
 
 | Test Case | AC | 層級 | 方法與證據 |
 |---|---|---|---|

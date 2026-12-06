@@ -8,6 +8,7 @@ let package = Package(
     products: [
         .library(name: "StressUI", targets: ["StressUI"]),
         .executable(name: "MVPChecks", targets: ["MVPChecks"]),
+        .executable(name: "MVPUnitChecks", targets: ["MVPUnitChecks"]),
         .executable(name: "StressMonitorPreview", targets: ["StressMonitorPreview"]),
     ],
     targets: [
@@ -16,6 +17,7 @@ let package = Package(
         .target(name: "StressInfrastructure", dependencies: ["StressApplication", "StressDomain"]),
         .target(name: "StressUI", dependencies: ["StressApplication", "StressDomain", "StressInfrastructure"]),
         .executableTarget(name: "MVPChecks", dependencies: ["StressDomain", "StressApplication", "StressInfrastructure"]),
+        .executableTarget(name: "MVPUnitChecks", dependencies: ["StressDomain"]),
         .executableTarget(
             name: "StressMonitorPreview", dependencies: ["StressUI"],
             path: "iPhone", exclude: ["Info.plist", "StressMonitor.entitlements"]

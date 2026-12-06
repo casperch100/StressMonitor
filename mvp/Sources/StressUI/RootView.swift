@@ -117,6 +117,16 @@ public struct StressRootView: View {
             .tag(Tab.settings)
         }
         .tint(Color.accentColor)
+        .overlay {
+            // BR-14. Conceal the content before the system captures an inactive scene.
+            if scenePhase != .active {
+                Rectangle()
+                    .fill(.background)
+                    .ignoresSafeArea()
+                    .overlay { Text("StressMonitor").font(.headline) }
+            }
+        }
+        .accessibilityHidden(scenePhase != .active)
         .task { await model.start() }
         .onChange(of: scenePhase) { _, value in
             if value == .active, model.mode == .synthetic {

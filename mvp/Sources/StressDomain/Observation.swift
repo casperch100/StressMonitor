@@ -56,8 +56,13 @@ public struct Sample: Codable, Equatable, Identifiable, Sendable {
         self.profile = profile
     }
 
+    public var hasFiniteTimestamps: Bool {
+        [start, end, observedAt].allSatisfy { $0.timeIntervalSinceReferenceDate.isFinite }
+    }
+
     public func isValid(at time: Date) -> Bool {
-        guard !id.isEmpty, metric != .heartbeatSeries, unit == metric.unit, let value, value.isFinite else { return false }
+        guard !id.isEmpty, metric != .heartbeatSeries, unit == metric.unit, let value, value.isFinite,
+              hasFiniteTimestamps, time.timeIntervalSinceReferenceDate.isFinite else { return false }
         return (metric == .sdnn ? value >= 0 : value > 0) && start <= end && end <= observedAt && observedAt <= time
     }
 }
