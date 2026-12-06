@@ -20,7 +20,7 @@ let package = Package(
         .executableTarget(name: "MVPUnitChecks", dependencies: ["StressDomain"]),
         .executableTarget(
             name: "StressMonitorPreview", dependencies: ["StressUI"],
-            path: "iPhone", exclude: ["Info.plist", "StressMonitor.entitlements"]
+            path: "iPhone", exclude: ["Info.plist", "StressMonitor.entitlements", "PrivacyInfo.xcprivacy"]
         ),
     ]
 )

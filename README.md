@@ -16,7 +16,7 @@ StressMonitor 是以 Apple Watch 與 Apple Health 資料為基礎的 iPhone 健�
 
 ## 完成狀態
 
-Phase 0–3 已通過審查。Phase 4 已完成本機單元、整合、演算法、資料品質及隱私驗證，UAT 待執行。iOS 建置、真機簽署與 HealthKit 實測維持 Blocked，0–100 分數維持關閉。現停在 Phase 4 審查點。見 [Phase 3 MVP 啟動方式](docs/22-phase3-mvp.md)、[Phase 4 驗證與重現指令](docs/23-phase4-verification.md) 與 [UAT 計畫](docs/24-uat-plan.md)。工程規則見 [AGENTS.md](AGENTS.md)。
+Phase 0–4 已通過審查。Phase 5 已備妥本機 TestFlight、App Store Connect、隱私政策與送審資料。iOS Archive、真機簽署與 HealthKit 實測維持 Blocked，UAT 待執行，0–100 分數維持關閉。現停在 Phase 5 審查點，上傳、送審與發布均待擁有人核准。見 [Phase 5 發布準備與阻塞](docs/25-phase5-release-readiness.md)、[Phase 4 驗證](docs/23-phase4-verification.md) 與 [UAT 計畫](docs/24-uat-plan.md)。工程規則見 [AGENTS.md](AGENTS.md)。
 
 ## Phase 0 文件一致性審查
 

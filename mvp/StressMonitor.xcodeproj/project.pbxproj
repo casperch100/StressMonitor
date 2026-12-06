@@ -8,6 +8,7 @@
 /* Begin PBXBuildFile section */
 		A00000000000000000000010 /* StressMonitorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000006; };
 		A00000000000000000000011 /* StressUI in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000022; };
+		A00000000000000000000024 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000023; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -15,6 +16,7 @@
 		A00000000000000000000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A00000000000000000000008 /* StressMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = StressMonitor.entitlements; sourceTree = "<group>"; };
 		A00000000000000000000009 /* StressMonitor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StressMonitor.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000023 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -24,7 +26,7 @@
 /* Begin PBXGroup section */
 		A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000005, A00000000000000000000004); sourceTree = "<group>"; };
 		A00000000000000000000004 /* Products */ = {isa = PBXGroup; children = (A00000000000000000000009); name = Products; sourceTree = "<group>"; };
-		A00000000000000000000005 /* iPhone */ = {isa = PBXGroup; children = (A00000000000000000000006, A00000000000000000000007, A00000000000000000000008); path = iPhone; sourceTree = "<group>"; };
+		A00000000000000000000005 /* iPhone */ = {isa = PBXGroup; children = (A00000000000000000000006, A00000000000000000000007, A00000000000000000000008, A00000000000000000000023); path = iPhone; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -77,7 +79,7 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXResourcesBuildPhase section */
-		A00000000000000000000014 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000014 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000024); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
