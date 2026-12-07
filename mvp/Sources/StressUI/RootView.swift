@@ -44,8 +44,10 @@ private final class AppModel: ObservableObject {
         dashboard = nil
         accessMessage = nil
         guard let service else { return }
-        dashboard = await service.dashboard()
-        if mode == .synthetic { dashboard = await service.refresh() }
+        switch mode {
+        case .synthetic: dashboard = await service.refresh()
+        case .appleHealth: dashboard = await service.dashboard()
+        }
     }
 
     func refresh() async {
@@ -138,28 +140,40 @@ public struct StressRootView: View {
     private var today: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                modeLabel
+                DataSourceNote(mode: model.mode)
                 if let dashboard = model.dashboard {
                     let current = dashboard.current
                     Panel {
-                        Text("最新生理觀察").font(.headline)
-                        Label(current.status.title, systemImage: current.status == .ready ? "checkmark.circle" : "info.circle")
-                            .font(.title3.weight(.semibold))
-                        if let value = current.value {
-                            MetricValue(value: value, unit: "ms", name: "心率變異性 SDNN")
-                        }
-                        Text(current.reason.explanation).foregroundStyle(.secondary)
+                        Text("最近一次量測").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                        Label(current.summary, systemImage: current.summaryIcon)
+                            .font(.title2.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
+                        Text(current.reason.explanation)
                         if let measured = current.measuredAt {
-                            Label(measured.formatted(date: .abbreviated, time: .shortened), systemImage: "clock")
-                                .font(.subheadline)
-                                .accessibilityLabel(Text("測量時間 \(measured.formatted(date: .abbreviated, time: .shortened))"))
+                            Label("量測時間 \(measured.formatted(date: .abbreviated, time: .shortened))", systemImage: "clock")
+                                .font(.subheadline).foregroundStyle(.secondary)
                         }
-                        if let baseline = current.baseline { BaselineSummary(baseline: baseline) }
-                        if current.measuredAt != nil {
-                            Text("檢查時間 \(current.calculatedAt.formatted(date: .abbreviated, time: .shortened))")
-                                .font(.footnote).foregroundStyle(.secondary)
+                        if current.value != nil || current.baseline != nil || current.measuredAt != nil {
+                            DisclosureGroup("查看數字與比較依據") {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    if let value = current.value {
+                                        Text("心率變異性（HRV · SDNN）")
+                                            .font(.subheadline).foregroundStyle(.secondary)
+                                        Text("\(value.formatted(.number.precision(.fractionLength(0...1)))) 毫秒")
+                                            .font(.title3.weight(.semibold)).monospacedDigit()
+                                    }
+                                    if let baseline = current.baseline { BaselineSummary(baseline: baseline) }
+                                    if current.measuredAt != nil {
+                                        Text("評估時間 \(current.calculatedAt.formatted(date: .abbreviated, time: .shortened))")
+                                            .font(.footnote).foregroundStyle(.secondary)
+                                    }
+                                }
+                                .padding(.top, 8)
+                            }
+                            .font(.subheadline)
                         }
-                        Text("供一般健康觀察。0–100 分數未啟用。").font(.footnote).foregroundStyle(.secondary)
+                        Text("供日常健康觀察。0–100 分數尚未啟用。")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                     if dashboard.paused || current.status == .noVisibleSamples || current.status == .sourceUnavailable ||
                         dashboard.storageFailed || current.status == .unavailable {
@@ -173,8 +187,10 @@ public struct StressRootView: View {
                         SampleLine("靜息心率", sample: dashboard.paused ? nil : dashboard.restingHeartRate)
                     }
                     Panel {
-                        Text("今日 HRV 趨勢").font(.headline)
+                        Text("今天的 HRV 變化").font(.headline)
                         TrendChart(days: Array(dashboard.days.suffix(1)), compact: true)
+                        Button("查看近 7 天") { tab = .trends }
+                            .font(.subheadline)
                     }
                 } else {
                     if model.busy { ProgressView("載入資料") }
@@ -199,37 +215,40 @@ public struct StressRootView: View {
     private var trendPage: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                modeLabel
+                DataSourceNote(mode: model.mode)
                 if let dashboard = model.dashboard {
                     if dashboard.storageFailed { Label("目前無法存取本機資料", systemImage: "exclamationmark.circle") }
                     Panel {
-                        Text("近七天 HRV").font(.headline)
+                        Text("近 7 天的 HRV 變化").font(.headline)
+                        Text("包含今天。沒有可用量測的日期會在圖表下方標示。")
+                            .font(.subheadline).foregroundStyle(.secondary)
                         TrendChart(days: dashboard.days, compact: false)
                     }
                     Panel {
-                        Text("歷史觀察").font(.headline)
+                        Text("量測紀錄").font(.headline)
                         if dashboard.history.isEmpty {
-                            Text("這段期間沒有已儲存的觀察。").foregroundStyle(.secondary)
+                            Text("這段期間還沒有量測紀錄。").foregroundStyle(.secondary)
                         } else {
                             LazyVStack(alignment: .leading, spacing: 12) {
                                 ForEach(dashboard.history) { item in
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(item.measuredAt?.formatted(date: .abbreviated, time: .shortened) ?? "測量時間不可用")
-                                            .font(.subheadline.weight(.semibold))
-                                        Text(item.reason.explanation).font(.subheadline)
-                                        if let value = item.value {
-                                            Text("\(value.formatted(.number.precision(.fractionLength(0...1)))) ms")
-                                                .font(.subheadline).foregroundStyle(.secondary)
-                                        }
-                                        DisclosureGroup("觀察依據") {
-                                            VStack(alignment: .leading, spacing: 4) {
-                                                Text("計算時間 \(item.calculatedAt.formatted(date: .abbreviated, time: .shortened))")
-                                                Text(item.specVersion)
-                                                if let baseline = item.baseline {
-                                                    BaselineSummary(baseline: baseline)
+                                        Text(item.summary).font(.subheadline.weight(.semibold))
+                                        Text(item.measuredAt?.formatted(date: .abbreviated, time: .shortened) ?? "量測時間不可用")
+                                            .font(.subheadline).foregroundStyle(.secondary)
+                                        DisclosureGroup("查看量測細節") {
+                                            VStack(alignment: .leading, spacing: 6) {
+                                                Text(item.reason.explanation)
+                                                if let value = item.value {
+                                                    Text("HRV \(value.formatted(.number.precision(.fractionLength(0...1)))) 毫秒")
                                                 }
-                                            }.font(.footnote)
+                                                if let baseline = item.baseline { BaselineSummary(baseline: baseline) }
+                                                Text("評估時間 \(item.calculatedAt.formatted(date: .abbreviated, time: .shortened))")
+                                                Text("評估版本 \(item.specVersion)")
+                                            }
+                                            .font(.footnote)
+                                            .padding(.top, 6)
                                         }
+                                        .font(.subheadline)
                                     }
                                     Divider()
                                 }
@@ -245,11 +264,24 @@ public struct StressRootView: View {
         }
         .refreshable { await model.refresh() }
     }
+}
 
-    @ViewBuilder private var modeLabel: some View {
-        if model.mode == .synthetic {
-            Label("示範模式・合成資料", systemImage: "testtube.2")
-                .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+private struct DataSourceNote: View {
+    let mode: AppModel.Mode
+
+    var body: some View {
+        switch mode {
+        case .synthetic:
+            VStack(alignment: .leading, spacing: 4) {
+                Label("示範資料", systemImage: "testtube.2")
+                    .font(.subheadline.weight(.semibold))
+                Text("畫面上的數字來自預先準備的範例。")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        case .appleHealth:
+            Label("資料來源：Apple 健康", systemImage: "heart.text.clipboard")
+                .font(.subheadline).foregroundStyle(.secondary)
         }
     }
 }
@@ -265,21 +297,6 @@ private struct Panel<Content: View>: View {
     }
 }
 
-private struct MetricValue: View {
-    let value: Double
-    let unit: String
-    let name: LocalizedStringKey
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(name).font(.subheadline).foregroundStyle(.secondary)
-            Text("\(value.formatted(.number.precision(.fractionLength(0...1)))) \(unit)")
-                .font(.largeTitle.weight(.semibold)).monospacedDigit()
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
 private struct SampleLine: View {
     let title: LocalizedStringKey
     let sample: Sample?
@@ -289,7 +306,7 @@ private struct SampleLine: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.subheadline.weight(.semibold))
             if let sample, let value = sample.value {
-                Text("\(value.formatted(.number.precision(.fractionLength(0...1)))) \(sample.unit)")
+                Text("\(value.formatted(.number.precision(.fractionLength(0...1)))) 下／分鐘")
                 Text(sample.end.formatted(date: .abbreviated, time: .shortened))
                     .font(.footnote).foregroundStyle(.secondary)
             } else {
@@ -303,12 +320,13 @@ private struct BaselineSummary: View {
     let baseline: Baseline
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text("個人參考範圍").font(.subheadline.weight(.semibold))
+            Text("平常的參考範圍").font(.subheadline.weight(.semibold))
             let low = baseline.lower.formatted(.number.precision(.fractionLength(0...1)))
             let high = baseline.upper.formatted(.number.precision(.fractionLength(0...1)))
             let center = baseline.median.formatted(.number.precision(.fractionLength(0...1)))
-            Text("\(low)–\(high) ms · 中位數 \(center) ms")
-            Text("\(baseline.dayCount) 個有效日 · \(baseline.evidence.count) 筆量測").foregroundStyle(.secondary)
+            Text("\(low)–\(high) 毫秒，中位數 \(center) 毫秒")
+            Text("取自 \(baseline.dayCount) 天共 \(baseline.evidence.count) 筆相似條件的量測")
+                .foregroundStyle(.secondary)
         }.font(.subheadline).accessibilityElement(children: .combine)
     }
 }
@@ -338,6 +356,8 @@ private struct TrendChart: View {
     var body: some View {
         let points = points
         if let first = days.first, let last = days.last, !points.isEmpty {
+            Text("每個點是一筆 HRV 量測，單位是毫秒。")
+                .font(.subheadline).foregroundStyle(.secondary)
             Chart(points) { point in
                 PointMark(x: .value("測量時間", point.date), y: .value("HRV（ms）", point.value))
                     .foregroundStyle(by: .value("量測分組", point.series))
@@ -357,11 +377,12 @@ private struct TrendChart: View {
                     }
                 }
             }
+            .chartLegend(Set(points.map(\.series)).count > 1 ? .visible : .hidden)
             .chartYAxisLabel("毫秒")
             .frame(height: height)
             .accessibilityHidden(true)
         } else {
-            Text("此範圍目前沒有可顯示的 HRV 量測。").foregroundStyle(.secondary)
+            Text("這段時間還沒有可顯示的量測。").foregroundStyle(.secondary)
         }
 
         ForEach(days) { day in
@@ -394,11 +415,13 @@ private struct SettingsView: View {
     var body: some View {
         Form {
             Section("資料來源") {
-                Button("使用合成示範資料") { Task { await model.select(.synthetic) } }
-                    .disabled(model.busy || model.mode == .synthetic)
-                if model.canUseAppleHealth {
+                DataSourceNote(mode: model.mode)
+                if model.mode == .appleHealth {
+                    Button("切換至示範資料") { Task { await model.select(.synthetic) } }
+                        .disabled(model.busy)
+                } else if model.canUseAppleHealth {
                     Button("切換至 Apple 健康") { Task { await model.select(.appleHealth) } }
-                        .disabled(model.busy || model.mode == .appleHealth)
+                        .disabled(model.busy)
                 }
                 if model.mode == .appleHealth {
                     Text("僅請求讀取 HRV、心率、靜息心率及心跳序列。")
@@ -411,7 +434,7 @@ private struct SettingsView: View {
                 Button("重新整理") { Task { await model.refresh() } }
                     .disabled(model.busy || model.dashboard?.paused == true)
             }
-            Section("資料可用性") {
+            Section("有哪些資料可以看") {
                 ForEach(Metric.allCases, id: \.self) { metric in
                     let state = model.dashboard?.signals[metric]
                     VStack(alignment: .leading, spacing: 3) {
@@ -435,13 +458,16 @@ private struct SettingsView: View {
                     Text("上次成功讀取 \(sync.formatted(date: .abbreviated, time: .shortened))").font(.footnote)
                 }
             }
-            Section("個人基準") {
+            Section("平常的參考範圍") {
+                Text("我們用過去相似條件下的量測，找出自己平常的範圍。")
+                    .font(.subheadline).foregroundStyle(.secondary)
                 if let baseline = model.dashboard?.current.baseline {
                     BaselineSummary(baseline: baseline)
-                    Text("合成示範政策 \(baseline.version.split(separator: "/").prefix(2).joined(separator: "/"))")
-                        .font(.footnote).foregroundStyle(.secondary)
+                    DisclosureGroup("查看比較版本") {
+                        Text(baseline.version).font(.footnote).foregroundStyle(.secondary)
+                    }
                 } else {
-                    Text(model.mode == .synthetic ? "目前尚無可用基準。" : "Apple 健康的個人比較政策待驗證。可先查看合格 HRV 量測。")
+                    Text(model.mode == .synthetic ? "目前還沒有足夠的範例可以比較。" : "Apple 健康資料目前可用來查看量測。個人比較方法仍在驗證。")
                 }
             }
             Section("本機資料與隱私") {
@@ -457,10 +483,14 @@ private struct SettingsView: View {
                 }
                 Button("清除這個來源的本機紀錄", role: .destructive) { confirmClear = true }.disabled(model.busy)
             }
-            Section("方法與限制") {
-                Text("SDNN 描述心跳間隔變異。睡眠、活動、呼吸與量測條件都會影響它。App 提供一般健康資訊，0–100 分數維持關閉。")
-                Text("參考：ESC／NASPE Task Force（1996）、Shaffer & Ginsberg（2017）、Kim 等人（2018）。")
-                    .font(.footnote)
+            Section("怎麼看 HRV") {
+                Text("每次心跳之間的時間會有變化。HRV（心率變異性）描述這些間隔的變化程度，呼吸、睡眠和活動都可能影響它。")
+                Text("HRV 可用來觀察身體變化。判斷心理壓力或疾病需要其他資訊。0–100 分數尚未啟用。")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                DisclosureGroup("量測方法與科學參考") {
+                    Text("本 App 顯示的 HRV 採 SDNN，單位是毫秒。參考文獻包括 ESC／NASPE Task Force（1996）、Shaffer & Ginsberg（2017）及 Kim 等人（2018）。")
+                        .font(.footnote)
+                }
                 Text("版本 \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0")")
                     .font(.footnote)
             }
@@ -477,10 +507,10 @@ private struct SettingsView: View {
 private extension Metric {
     var title: LocalizedStringKey {
         switch self {
-        case .sdnn: "心率變異性 SDNN"
-        case .heartRate: "心率 HR"
-        case .restingHeartRate: "靜息心率 RHR"
-        case .heartbeatSeries: "心跳序列"
+        case .sdnn: "心率變異性（HRV）"
+        case .heartRate: "心率"
+        case .restingHeartRate: "靜息心率"
+        case .heartbeatSeries: "連續心跳紀錄"
         }
     }
 }
@@ -498,19 +528,41 @@ private extension Availability {
     }
 }
 
+private extension Assessment {
+    var summary: LocalizedStringKey {
+        guard status == .ready else { return status.title }
+        switch direction {
+        case .below: return "比平常低"
+        case .within: return "和平常差不多"
+        case .above: return "比平常高"
+        case nil: return status.title
+        }
+    }
+
+    var summaryIcon: String {
+        guard status == .ready else { return "info.circle" }
+        switch direction {
+        case .below: return "arrow.down.circle"
+        case .within: return "equal.circle"
+        case .above: return "arrow.up.circle"
+        case nil: return "info.circle"
+        }
+    }
+}
+
 private extension Status {
     var title: LocalizedStringKey {
         switch self {
-        case .paused: "已暫停"
-        case .sourceUnavailable: "來源不可用"
+        case .paused: "已暫停讀取"
+        case .sourceUnavailable: "目前無法取得資料"
         case .unavailable: "暫時無法更新"
-        case .noVisibleSamples: "目前沒有可讀資料"
-        case .invalidData: "量測暫無法解讀"
-        case .contextExcluded: "量測情境未符合比較條件"
-        case .policyUnavailable: "可查看原始量測"
-        case .stale: "上一筆量測已超過示範有效期"
-        case .buildingBaseline: "參考資料準備中"
-        case .ready: "可與個人參考比較"
+        case .noVisibleSamples: "目前沒有可顯示的量測"
+        case .invalidData: "這筆量測暫時無法解讀"
+        case .contextExcluded: "這次量測暫不比較"
+        case .policyUnavailable: "這次先看量測數字"
+        case .stale: "上一筆量測已有一段時間"
+        case .buildingBaseline: "平常的參考範圍準備中"
+        case .ready: "可與平常比較"
         }
     }
 }
@@ -518,22 +570,22 @@ private extension Status {
 private extension Reason {
     var explanation: LocalizedStringKey {
         switch self {
-        case .paused: "可在設定恢復匯入。"
-        case .sourceUnavailable: "目前裝置無法提供此類健康資料。"
-        case .queryUnavailable: "查詢未完成。你仍可查看已儲存的歷史。"
-        case .storageUnavailable: "無法完成本機儲存作業。請稍後重試。"
-        case .noVisibleSamples: "可查看 Apple 健康的量測與讀取設定，或等待資料同步。"
-        case .invalidData: "最近一筆未通過時間、單位或數值檢查。"
-        case .contextUnknown: "量測情境未確認。可查看 HRV 數值與測量時間。"
-        case .activeContext: "活動時的量測需要獨立條件。"
-        case .unsupportedSource: "資料來源或量測方式尚無可比較的參考。"
-        case .policyUnavailable: "這類量測的比較方法仍待核准。"
-        case .stale: "可參考測量時間，等待下一筆可讀資料。"
-        case .baselineInsufficient: "同條件的合格歷史量測仍不足。"
-        case .baselineFlat: "目前的個人參考範圍過於集中。"
-        case .belowReference: "這次 SDNN 低於同條件的個人參考帶。"
-        case .withinReference: "這次 SDNN 位於同條件的個人參考帶。"
-        case .aboveReference: "這次 SDNN 高於同條件的個人參考帶。"
+        case .paused: "可在設定恢復讀取。"
+        case .sourceUnavailable: "目前裝置無法提供這項資料。可在設定查看來源。"
+        case .queryUnavailable: "可以稍後重新整理，或先到趨勢查看已存的紀錄。"
+        case .storageUnavailable: "手機上的資料暫時無法儲存。請稍後重試。"
+        case .noVisibleSamples: "可在設定查看目前的資料來源，或稍後重新整理。"
+        case .invalidData: "這筆資料的時間、單位或數字未通過檢查。請等下一筆量測。"
+        case .contextUnknown: "目前不確定這筆是在什麼情況下量到的。可以先看數字與量測時間。"
+        case .activeContext: "活動中的量測需要和類似活動條件下的紀錄比較。"
+        case .unsupportedSource: "這個來源或量測方式還沒有可用的參考範圍。"
+        case .policyUnavailable: "這類量測的比較方法仍在驗證。"
+        case .stale: "請以顯示的量測時間為準，等下一筆資料更新。"
+        case .baselineInsufficient: "需要累積更多相似條件下的量測，才能找出平常的範圍。"
+        case .baselineFlat: "過去的量測數字太接近，目前無法建立有用的參考範圍。"
+        case .belowReference: "這次的心跳間隔變化（HRV）低於相似條件下的平常範圍。"
+        case .withinReference: "這次的心跳間隔變化（HRV）落在相似條件下的平常範圍內。"
+        case .aboveReference: "這次的心跳間隔變化（HRV）高於相似條件下的平常範圍。"
         }
     }
 }
