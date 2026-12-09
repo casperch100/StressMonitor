@@ -88,6 +88,14 @@ private final class AppModel: ObservableObject {
 
 public struct StressRootView: View {
     @StateObject private var model = AppModel()
+    #if os(iOS)
+    @StateObject private var watchDemo = WatchDemoConnection()
+
+    private var watchDemoSummary: WatchDemoSummary? {
+        guard model.mode == .synthetic, let current = model.dashboard?.current else { return nil }
+        return WatchDemoSummary(current)
+    }
+    #endif
     @State private var tab = Tab.today
     @Environment(\.scenePhase) private var scenePhase
 
@@ -130,6 +138,12 @@ public struct StressRootView: View {
         }
         .accessibilityHidden(scenePhase != .active)
         .task { await model.start() }
+        #if os(iOS)
+        .onAppear { watchDemo.activate() }
+        .onChange(of: watchDemoSummary, initial: true) { _, summary in
+            if let summary { watchDemo.publish(summary) }
+        }
+        #endif
         .onChange(of: scenePhase) { _, value in
             if value == .active, model.mode == .synthetic {
                 Task { await model.refresh() }

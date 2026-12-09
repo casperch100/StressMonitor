@@ -105,6 +105,27 @@ private func offlineFlow(_ disk: LocalStore) async throws {
     try require((try? JSONDecoder().decode(Assessment.self, from: tampered)) == nil, "non-null score rejected")
 }
 
+private func watchDemoPayload(_ disk: LocalStore) async throws {
+    let provider = MockHealthDataProvider(calendar: utc())
+    let synthetic = await service(provider, disk).refresh().current
+    let raw = await service(provider, LocalStore(directory: disk.directory.appendingPathComponent("raw")), policy: nil).refresh().current
+    try require(WatchDemoSummary(raw) == nil, "unapproved policy cannot produce a Watch payload")
+    guard let summary = WatchDemoSummary(synthetic) else {
+        throw Failure(description: "synthetic Watch payload is missing")
+    }
+    try require(summary.hrv == synthetic.value && summary.measuredAt == synthetic.measuredAt &&
+                summary.lower == synthetic.baseline?.lower && summary.direction == synthetic.direction,
+                "Watch preserves the synthetic measurement and comparison")
+    let encoded = try JSONEncoder().encode(summary)
+    try require(WatchDemoSummary.decode(encoded) == summary, "Watch payload round trip")
+    var fields = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] ?? [:]
+    let allowed: Set<String> = ["schema", "status", "direction", "hrv", "lower", "upper", "measuredAt", "calculatedAt"]
+    try require(Set(fields.keys) == allowed, "Watch payload includes only the display fields")
+    fields["schema"] = 2
+    let unsupported = try JSONSerialization.data(withJSONObject: fields)
+    try require(WatchDemoSummary.decode(unsupported) == nil, "unsupported Watch payload schema")
+}
+
 private func abnormalPaths(_ disk: LocalStore) async throws {
     let cases: [(MockHealthDataProvider.Scenario, Status)] = [
         (.missing, .noVisibleSamples), (.stale, .stale), (.invalid, .invalidData),
@@ -319,6 +340,7 @@ private func malformedBatchIsolation(_ disk: LocalStore) async throws {
 
 private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("Mock flow, persisted history, and closed score", offlineFlow),
+    ("TC-026-D synthetic companion payload", watchDemoPayload),
     ("Missing, stale, malformed, active and failed health queries", abnormalPaths),
     ("Baseline isolation and seven local calendar days", baselinesAndCalendar),
     ("Per-signal retry with tombstone and historical withdrawal", partialSyncAndDeletion),

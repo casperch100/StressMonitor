@@ -20,7 +20,7 @@ def main():
     store = read("Sources/StressInfrastructure/LocalStore.swift")
     application = read("Sources/StressApplication/MVPService.swift")
     views = read("Sources/StressUI/RootView.swift")
-    modules = ["StressDomain", "StressApplication", "StressInfrastructure", "StressUI"]
+    modules = ["StressDomain", "StressApplication", "StressInfrastructure", "StressUI", "StressWatchUI"]
     runtime = "\n".join(path.read_text() for name in modules for path in (SOURCES / name).rglob("*.swift"))
     package = read("Package.swift")
 

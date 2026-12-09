@@ -1,3 +1,4 @@
+#if os(iOS) || os(macOS)
 import Foundation
 @preconcurrency import HealthKit
 import StressApplication
@@ -213,3 +214,4 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
         }
     }
 }
+#endif

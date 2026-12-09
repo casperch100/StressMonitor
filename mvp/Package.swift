@@ -4,9 +4,10 @@ import PackageDescription
 let package = Package(
     name: "StressMonitorMVP",
     defaultLocalization: "zh-Hant",
-    platforms: [.iOS(.v17), .macOS(.v14)],
+    platforms: [.iOS(.v17), .macOS(.v14), .watchOS(.v10)],
     products: [
         .library(name: "StressUI", targets: ["StressUI"]),
+        .library(name: "StressWatchUI", targets: ["StressWatchUI"]),
         .executable(name: "MVPChecks", targets: ["MVPChecks"]),
         .executable(name: "MVPUnitChecks", targets: ["MVPUnitChecks"]),
         .executable(name: "StressMonitorPreview", targets: ["StressMonitorPreview"]),
@@ -16,6 +17,7 @@ let package = Package(
         .target(name: "StressApplication", dependencies: ["StressDomain"]),
         .target(name: "StressInfrastructure", dependencies: ["StressApplication", "StressDomain"]),
         .target(name: "StressUI", dependencies: ["StressApplication", "StressDomain", "StressInfrastructure"]),
+        .target(name: "StressWatchUI", dependencies: ["StressApplication", "StressInfrastructure", "StressDomain"]),
         .executableTarget(name: "MVPChecks", dependencies: ["StressDomain", "StressApplication", "StressInfrastructure"]),
         .executableTarget(name: "MVPUnitChecks", dependencies: ["StressDomain"]),
         .executableTarget(
