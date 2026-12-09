@@ -20,7 +20,7 @@ def main():
     store = read("Sources/StressInfrastructure/LocalStore.swift")
     application = read("Sources/StressApplication/MVPService.swift")
     views = read("Sources/StressUI/RootView.swift")
-    modules = ["StressDomain", "StressApplication", "StressInfrastructure", "StressUI", "StressWatchUI"]
+    modules = ["StressDomain", "StressApplication", "StressInfrastructure", "StressUI", "StressWatchUI", "StressPresentation"]
     runtime = "\n".join(path.read_text() for name in modules for path in (SOURCES / name).rglob("*.swift"))
     package = read("Package.swift")
     swift_files = [path for folder in (SOURCES, ROOT / "iPhone", ROOT / "Watch") for path in folder.rglob("*.swift")]
@@ -74,7 +74,10 @@ def main():
             connectivity_users == {connection_path}
             and not re.search(r"\b(transferUserInfo|transferCurrentComplicationUserInfo|transferFile|sendMessage|sendMessageData)\b", connection)
             and len(re.findall(r"\bupdateApplicationContext\(", connection)) == 1
-            and "updateApplicationContext([WatchDemoSummary.contextKey: outgoing])" in connection
+            and "updateApplicationContext(context)" in connection
+            and "[WatchDemoSummary.contextKey: data]" in connection
+            and "[WatchDemoSummary.retractedKey: true]" in connection
+            and set(re.findall(r"WatchDemoSummary\.(\w+Key)", connection)) == {"contextKey", "retractedKey"}
             and "func publish(_ summary: WatchDemoSummary)" in connection
             and "JSONEncoder().encode(summary)" in connection
             and "dashboard.provenance == .synthetic" in summary

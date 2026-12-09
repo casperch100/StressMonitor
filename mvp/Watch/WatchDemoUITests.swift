@@ -31,7 +31,7 @@ final class WatchDemoUITests: XCTestCase {
         }
         let calculated = try XCTUnwrap(latest, "Watch 沒有顯示 iPhone 摘要")
         XCTAssertGreaterThanOrEqual(calculated, since, "顯示的是本輪之前的 iPhone 摘要")
-        XCTAssertFalse(app.staticTexts["量測已過期"].exists)
+        XCTAssertFalse(app.staticTexts["上一筆量測已有一段時間"].exists)
     }
 
     @MainActor
@@ -42,7 +42,7 @@ final class WatchDemoUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["合成資料 · 示範"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "HRV")).firstMatch.waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "量測 ")).firstMatch.exists)
-        XCTAssertFalse(app.staticTexts["量測已過期"].exists)
+        XCTAssertFalse(app.staticTexts["上一筆量測已有一段時間"].exists)
         let comparison = app.buttons["比較依據"]
         XCTAssertTrue(comparison.exists)
         comparison.tap()

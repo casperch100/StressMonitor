@@ -4,6 +4,7 @@ import SwiftUI
 import StressApplication
 import StressDomain
 import StressInfrastructure
+import StressPresentation
 
 @MainActor
 private final class AppModel: ObservableObject {
@@ -143,6 +144,10 @@ public struct StressRootView: View {
         .onChange(of: watchDemoSummary, initial: true) { _, summary in
             if let summary { watchDemo.publish(summary) }
         }
+        .onChange(of: model.mode) { _, mode in
+            // P3-7. Leaving the synthetic demo withdraws the summary from the Watch.
+            if mode != .synthetic { watchDemo.retract() }
+        }
         #endif
         .onChange(of: scenePhase) { _, value in
             if value == .active, model.mode == .synthetic {
@@ -155,6 +160,11 @@ public struct StressRootView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 DataSourceNote(mode: model.mode)
+                #if os(iOS)
+                if model.mode == .synthetic, let note = watchDemo.syncState.note {
+                    Text(note).font(.footnote).foregroundStyle(.secondary)
+                }
+                #endif
                 if let dashboard = model.dashboard {
                     let current = dashboard.current
                     Panel {
@@ -543,15 +553,7 @@ private extension Availability {
 }
 
 private extension Assessment {
-    var summary: LocalizedStringKey {
-        guard status == .ready else { return status.title }
-        switch direction {
-        case .below: return "比平常低"
-        case .within: return "和平常差不多"
-        case .above: return "比平常高"
-        case nil: return status.title
-        }
-    }
+    var summary: LocalizedStringKey { AssessmentText.summary(status: status, direction: direction) }
 
     var summaryIcon: String {
         guard status == .ready else { return "info.circle" }
@@ -564,22 +566,18 @@ private extension Assessment {
     }
 }
 
-private extension Status {
-    var title: LocalizedStringKey {
+#if os(iOS)
+private extension WatchDemoSyncState {
+    // P3-9. Shown only when there is something to act on; an unpaired iPhone stays quiet.
+    var note: LocalizedStringKey? {
         switch self {
-        case .paused: "已暫停讀取"
-        case .sourceUnavailable: "目前無法取得資料"
-        case .unavailable: "暫時無法更新"
-        case .noVisibleSamples: "目前沒有可顯示的量測"
-        case .invalidData: "這筆量測暫時無法解讀"
-        case .contextExcluded: "這次量測暫不比較"
-        case .policyUnavailable: "這次先看量測數字"
-        case .stale: "上一筆量測已有一段時間"
-        case .buildingBaseline: "平常的參考範圍準備中"
-        case .ready: "可與平常比較"
+        case .queued(let date): "已送出示範摘要給 Apple Watch · \(date.formatted(date: .omitted, time: .shortened))"
+        case .failed: "無法送出示範摘要給 Apple Watch，下次更新時會重試。"
+        case .idle, .unavailable: nil
         }
     }
 }
+#endif
 
 private extension Reason {
     var explanation: LocalizedStringKey {

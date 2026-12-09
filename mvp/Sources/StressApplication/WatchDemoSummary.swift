@@ -4,6 +4,8 @@ import StressDomain
 /// RQ-026 / DC-07. A minimal payload for the synthetic companion demo.
 public struct WatchDemoSummary: Codable, Equatable, Sendable {
     public static let contextKey = "stressMonitor.syntheticSummary.v1"
+    /// P3-7. Carries no data; marks that the iPhone withdrew its synthetic summary.
+    public static let retractedKey = "stressMonitor.syntheticSummary.retracted.v1"
 
     public let schema: Int
     public let status: Status
