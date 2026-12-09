@@ -124,6 +124,35 @@ private func watchDemoPayload(_ disk: LocalStore) async throws {
     fields["schema"] = 2
     let unsupported = try JSONSerialization.data(withJSONObject: fields)
     try require(WatchDemoSummary.decode(unsupported) == nil, "unsupported Watch payload schema")
+
+    // P1-1. A restored companion summary cannot hide a newer local result.
+    let older = try shifted(summary, calculatedBy: -3_600)
+    let newer = try shifted(summary, calculatedBy: 60)
+    try require(!WatchDemoSummary.companion(older, isNewerThan: summary), "older companion yields to local")
+    try require(WatchDemoSummary.companion(newer, isNewerThan: summary), "newer companion replaces local")
+    try require(WatchDemoSummary.companion(older, isNewerThan: nil), "companion fills a missing local result")
+
+    // P1-2. Freshness follows the measurement at display time.
+    let measured = try unwrapped(summary.measuredAt, "synthetic measurement time")
+    let freshFor = ResearchPolicy.synthetic.freshFor
+    try require(!summary.isStale(at: measured.addingTimeInterval(freshFor)), "fresh at the policy boundary")
+    try require(summary.isStale(at: measured.addingTimeInterval(freshFor + 1)), "stale after the policy window")
+}
+
+private func shifted(_ summary: WatchDemoSummary, calculatedBy seconds: TimeInterval) throws -> WatchDemoSummary {
+    var fields = try JSONSerialization.jsonObject(with: JSONEncoder().encode(summary)) as? [String: Any] ?? [:]
+    let calculated = summary.calculatedAt.addingTimeInterval(seconds)
+    fields["calculatedAt"] = calculated.timeIntervalSinceReferenceDate
+    guard let result = WatchDemoSummary.decode(try JSONSerialization.data(withJSONObject: fields)),
+          result.calculatedAt == calculated else {
+        throw Failure(description: "shifted Watch payload")
+    }
+    return result
+}
+
+private func unwrapped<T>(_ value: T?, _ label: String) throws -> T {
+    guard let value else { throw Failure(description: "\(label) is missing") }
+    return value
 }
 
 private func abnormalPaths(_ disk: LocalStore) async throws {

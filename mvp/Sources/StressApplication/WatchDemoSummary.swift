@@ -26,6 +26,18 @@ public struct WatchDemoSummary: Codable, Equatable, Sendable {
         calculatedAt = assessment.calculatedAt
     }
 
+    /// BR-07, BR-08. Freshness follows the measurement time at display time, not the sender's calculation.
+    public func isStale(at now: Date, freshFor: TimeInterval = ResearchPolicy.synthetic.freshFor) -> Bool {
+        guard let measuredAt else { return false }
+        return now.timeIntervalSince(measuredAt) > freshFor
+    }
+
+    /// IFD-05. The newest calculation wins, so a restored companion context cannot hide a newer local result.
+    public static func companion(_ companion: Self, isNewerThan local: Self?) -> Bool {
+        guard let local else { return true }
+        return companion.calculatedAt >= local.calculatedAt
+    }
+
     public static func decode(_ data: Data) -> Self? {
         guard let summary = try? JSONDecoder().decode(Self.self, from: data),
               summary.schema == 1 else { return nil }
