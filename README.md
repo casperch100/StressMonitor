@@ -2,6 +2,10 @@
 
 StressMonitor 是以 Apple Watch 與 Apple Health 資料為基礎的 iPhone 健康管理專案。第一版回答三個問題：最近一次可用的生理觀察是什麼、為何得到這項解讀，以及今天和最近七個日曆日出現了哪些變化。專案名稱暫定；介面預設繁體中文。產品提供一般健康資訊，禁止疾病診斷、醫療決策與心理壓力測量宣稱。
 
+## 開發環境
+
+需要完整 Xcode，以及 iOS 與 watchOS 平台。iPhone 的 `StressMonitor` scheme 會一併建置並內嵌 Apple Watch companion，缺少 watchOS 平台時 iPhone 也無法建置或 Archive。首次建置前執行 `mvp/verification/check_toolchain.sh`；缺少平台時依提示執行 `xcodebuild -downloadPlatform watchOS`。
+
 ## Apple Watch Demo
 
 Apple Watch 合成資料版使用 Xcode 的 `StressMonitorWatch` scheme，選擇 Apple Watch 模擬器後按 Run。可查看今日 HRV、量測時間與比較依據。配對 iPhone 的 `StressMonitor` 可提供合成摘要，手錶也能產生本機示範。見 [Watch Demo 驗收範圍](docs/26-watch-companion-demo.md)。

@@ -4,7 +4,7 @@ Phase 2 已通過審查。Phase 3 建立 iPhone MVP、預設使用合成資料�
 
 ## 啟動方式
 
-- iPhone 路徑使用 [StressMonitor.xcodeproj](../mvp/StressMonitor.xcodeproj/project.pbxproj) 的 `StressMonitor` scheme。開啟 `mvp/StressMonitor.xcodeproj`，使用支援 Swift 6 的 Xcode，先選 iOS Simulator 試跑合成模式。候選部署下限為 iOS 17，Bundle ID 為 `com.casperch100.StressMonitor`。正式發行識別與支援版本待審查。
+- iPhone 路徑使用 [StressMonitor.xcodeproj](../mvp/StressMonitor.xcodeproj/project.pbxproj) 的 `StressMonitor` scheme。開啟 `mvp/StressMonitor.xcodeproj`，使用支援 Swift 6 的 Xcode，先選 iOS Simulator 試跑合成模式。候選部署下限為 iOS 17，Bundle ID 為 `com.casperch100.StressMonitor`。正式發行識別與支援版本待審查。自 RQ-026 起，iPhone target 內嵌 Watch companion，建置與 Archive 也需要 watchOS 平台；先執行 `mvp/verification/check_toolchain.sh` 確認。
 - 真機需選擇已授權的 Apple Development Team，檢查 HealthKit capability 與用途說明。App 進入 Today 時使用合成資料。在 Settings 主動切換至 Apple 健康並請求唯讀權限後，檢查四個資料類型的可見結果。權限請求完成與實際讀取分開呈現。
 - macOS 編譯與可選的本機預覽共用 [Swift 套件](../mvp/Package.swift)、App 入口及三頁。預覽只提供合成模式。在完整 Xcode 到位前，依下方自動化指令可重現核心驗收。
 
