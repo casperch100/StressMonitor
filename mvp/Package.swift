@@ -16,8 +16,9 @@ let package = Package(
         .target(name: "StressDomain"),
         .target(name: "StressApplication", dependencies: ["StressDomain"]),
         .target(name: "StressInfrastructure", dependencies: ["StressApplication", "StressDomain"]),
-        .target(name: "StressUI", dependencies: ["StressApplication", "StressDomain", "StressInfrastructure"]),
-        .target(name: "StressWatchUI", dependencies: ["StressApplication", "StressInfrastructure", "StressDomain"]),
+        .target(name: "StressPresentation", dependencies: ["StressDomain"]),
+        .target(name: "StressUI", dependencies: ["StressApplication", "StressDomain", "StressInfrastructure", "StressPresentation"]),
+        .target(name: "StressWatchUI", dependencies: ["StressApplication", "StressInfrastructure", "StressDomain", "StressPresentation"]),
         .executableTarget(name: "MVPChecks", dependencies: ["StressDomain", "StressApplication", "StressInfrastructure"]),
         .executableTarget(name: "MVPUnitChecks", dependencies: ["StressDomain"]),
         .executableTarget(

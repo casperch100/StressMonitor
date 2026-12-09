@@ -4,6 +4,7 @@ import SwiftUI
 import StressApplication
 import StressDomain
 import StressInfrastructure
+import StressPresentation
 
 public struct WatchTodayView: View {
     public struct Options: Sendable {
@@ -129,24 +130,14 @@ public struct WatchTodayView: View {
     private func refreshLocal() async {
         guard let service else { return }
         let dashboard = await service.refresh()
-        localSummary = WatchDemoSummary(dashboard)
+        // P3-8. A storage failure is reported as a load failure, not as a comparison result.
         loadFailed = dashboard.storageFailed
+        localSummary = dashboard.storageFailed ? nil : WatchDemoSummary(dashboard)
     }
 
+    // P3-8. Same wording as the iPhone summary; staleness is re-evaluated on the Watch (P1-2).
     private func headline(_ summary: WatchDemoSummary, stale: Bool) -> LocalizedStringKey {
-        if stale { return "量測已過期" }
-        switch summary.direction {
-        case .below: return "比平常低"
-        case .within: return "和平常差不多"
-        case .above: return "比平常高"
-        case nil:
-            switch summary.status {
-            case .stale: return "量測已過期"
-            case .buildingBaseline: return "正在建立參考範圍"
-            case .paused: return "示範已暫停"
-            default: return "目前無法比較"
-            }
-        }
+        stale ? Status.stale.title : AssessmentText.summary(status: summary.status, direction: summary.direction)
     }
 }
 #endif
