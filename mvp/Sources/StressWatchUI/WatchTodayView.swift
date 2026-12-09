@@ -129,7 +129,7 @@ public struct WatchTodayView: View {
     private func refreshLocal() async {
         guard let service else { return }
         let dashboard = await service.refresh()
-        localSummary = WatchDemoSummary(dashboard.current)
+        localSummary = WatchDemoSummary(dashboard)
         loadFailed = dashboard.storageFailed
     }
 

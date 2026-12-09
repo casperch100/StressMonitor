@@ -13,6 +13,8 @@ public struct MockHealthDataProvider: HealthDataProvider {
         self.fixedCalendar = calendar
     }
 
+    public var provenance: DataProvenance { .synthetic }
+
     public func authorize() async -> Access { .completed }
 
     public func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch] {

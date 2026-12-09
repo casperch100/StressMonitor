@@ -7,6 +7,8 @@ import StressDomain
 // RQ-001–005. This adapter uses only HealthKit read operations.
 public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
     private let store = HKHealthStore()
+    public var provenance: DataProvenance { .health }
+
     public init() {}
 
     public func authorize() async -> Access {

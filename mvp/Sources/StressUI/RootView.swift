@@ -92,8 +92,8 @@ public struct StressRootView: View {
     @StateObject private var watchDemo = WatchDemoConnection()
 
     private var watchDemoSummary: WatchDemoSummary? {
-        guard model.mode == .synthetic, let current = model.dashboard?.current else { return nil }
-        return WatchDemoSummary(current)
+        guard model.mode == .synthetic, let dashboard = model.dashboard else { return nil }
+        return WatchDemoSummary(dashboard)
     }
     #endif
     @State private var tab = Tab.today

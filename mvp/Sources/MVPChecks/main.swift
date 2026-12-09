@@ -30,6 +30,15 @@ private struct ScriptedProvider: HealthDataProvider {
     func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch] { batches }
 }
 
+/// Synthetic samples behind a provider that does not declare provenance, as a real source would.
+private struct HealthLabelledProvider: HealthDataProvider {
+    let base = MockHealthDataProvider(calendar: utc())
+    func authorize() async -> Access { .completed }
+    func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch] {
+        await base.read(since: since, asOf: asOf, cursors: cursors)
+    }
+}
+
 private actor SequenceProvider: HealthDataProvider {
     private var batches: [[Metric: Batch]]
     init(_ batches: [[Metric: Batch]]) { self.batches = batches }
@@ -107,10 +116,18 @@ private func offlineFlow(_ disk: LocalStore) async throws {
 
 private func watchDemoPayload(_ disk: LocalStore) async throws {
     let provider = MockHealthDataProvider(calendar: utc())
-    let synthetic = await service(provider, disk).refresh().current
-    let raw = await service(provider, LocalStore(directory: disk.directory.appendingPathComponent("raw")), policy: nil).refresh().current
+    let dashboard = await service(provider, disk).refresh()
+    let synthetic = dashboard.current
+    let raw = await service(provider, LocalStore(directory: disk.directory.appendingPathComponent("raw")), policy: nil).refresh()
     try require(WatchDemoSummary(raw) == nil, "unapproved policy cannot produce a Watch payload")
-    guard let summary = WatchDemoSummary(synthetic) else {
+
+    // P2-5. Health-labelled samples analysed with the synthetic policy still cannot leave the iPhone.
+    let health = await service(HealthLabelledProvider(), LocalStore(directory: disk.directory.appendingPathComponent("health"))).refresh()
+    try require(health.provenance == .health && dashboard.provenance == .synthetic, "provider provenance reaches the dashboard")
+    try require(health.current.specVersion == synthetic.specVersion, "health fixture uses the synthetic policy version")
+    try require(WatchDemoSummary(health) == nil, "health provenance cannot produce a Watch payload")
+
+    guard let summary = WatchDemoSummary(dashboard) else {
         throw Failure(description: "synthetic Watch payload is missing")
     }
     try require(summary.hrv == synthetic.value && summary.measuredAt == synthetic.measuredAt &&

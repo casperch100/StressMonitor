@@ -28,9 +28,20 @@ public struct Batch: Sendable {
     }
 }
 
+/// BR-14, BR-16. Where the provider's samples come from. Only the isolated synthetic provider declares
+/// `.synthetic`; any provider that does not declare it is treated as real health data.
+public enum DataProvenance: String, Sendable {
+    case synthetic, health
+}
+
 public protocol HealthDataProvider: Sendable {
+    var provenance: DataProvenance { get }
     func authorize() async -> Access
     func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch]
+}
+
+public extension HealthDataProvider {
+    var provenance: DataProvenance { .health }
 }
 
 public struct SignalState: Codable, Sendable {
@@ -68,12 +79,14 @@ public struct Dashboard: Sendable {
     public let paused: Bool
     public let storageFailed: Bool
     public let revision: Int
+    public let provenance: DataProvenance
 }
 
 public actor MVPService {
     private let provider: any HealthDataProvider
     private let store: any SnapshotStore
     private let policy: ResearchPolicy?
+    private let provenance: DataProvenance
     private let clock: @Sendable () -> Date
     private let calendar: @Sendable () -> Calendar
     private var state: Snapshot?
@@ -90,6 +103,7 @@ public actor MVPService {
         self.provider = provider
         self.store = store
         self.policy = policy
+        self.provenance = provider.provenance
         self.clock = clock
         self.calendar = calendar
     }
@@ -233,7 +247,8 @@ public actor MVPService {
                                     paused: snapshot.paused, storageFailed: storageFailed),
             signals: snapshot.signals, heartRate: visible(.heartRate), restingHeartRate: visible(.restingHeartRate),
             days: days, history: history, lastSuccessfulSyncAt: snapshot.lastSuccessfulSyncAt,
-            paused: snapshot.paused, storageFailed: storageFailed, revision: snapshot.revision
+            paused: snapshot.paused, storageFailed: storageFailed, revision: snapshot.revision,
+            provenance: provenance
         )
     }
 

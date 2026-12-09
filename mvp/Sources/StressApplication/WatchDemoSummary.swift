@@ -14,8 +14,12 @@ public struct WatchDemoSummary: Codable, Equatable, Sendable {
     public let measuredAt: Date?
     public let calculatedAt: Date
 
-    public init?(_ assessment: Assessment) {
-        guard assessment.specVersion == "\(Analysis.specVersion)/\(ResearchPolicy.synthetic.version)" else { return nil }
+    /// P2-5. Requires both a synthetic provider and the synthetic policy. The policy alone does not prove
+    /// the data source, so real health data analysed with the synthetic policy is still refused.
+    public init?(_ dashboard: Dashboard) {
+        let assessment = dashboard.current
+        guard dashboard.provenance == .synthetic,
+              assessment.specVersion == "\(Analysis.specVersion)/\(ResearchPolicy.synthetic.version)" else { return nil }
         schema = 1
         status = assessment.status
         direction = assessment.direction

@@ -23,6 +23,15 @@ def main():
     modules = ["StressDomain", "StressApplication", "StressInfrastructure", "StressUI", "StressWatchUI"]
     runtime = "\n".join(path.read_text() for name in modules for path in (SOURCES / name).rglob("*.swift"))
     package = read("Package.swift")
+    swift_files = [path for folder in (SOURCES, ROOT / "iPhone", ROOT / "Watch") for path in folder.rglob("*.swift")]
+    connection_path = SOURCES / "StressInfrastructure/WatchDemoConnection.swift"
+    connection = connection_path.read_text()
+    summary = read("Sources/StressApplication/WatchDemoSummary.swift")
+    connectivity_users = {path for path in swift_files if re.search(r"\b(WatchConnectivity|WCSession)\b", path.read_text())}
+    synthetic_providers = {
+        path for path in swift_files
+        if re.search(r"provenance\s*:\s*DataProvenance\s*\{\s*\.synthetic\s*\}", path.read_text())
+    }
 
     checks = [
         ("Read-only HealthKit usage and entitlement", (
@@ -60,6 +69,17 @@ def main():
             "var next = Snapshot()" in application
             and "next.paused = true" in application
             and "state?.revision == snapshot.revision" in application
+        )),
+        ("WatchConnectivity carries only provenance-gated synthetic summaries", (
+            connectivity_users == {connection_path}
+            and not re.search(r"\b(transferUserInfo|transferCurrentComplicationUserInfo|transferFile|sendMessage|sendMessageData)\b", connection)
+            and len(re.findall(r"\bupdateApplicationContext\(", connection)) == 1
+            and "updateApplicationContext([WatchDemoSummary.contextKey: outgoing])" in connection
+            and "func publish(_ summary: WatchDemoSummary)" in connection
+            and "JSONEncoder().encode(summary)" in connection
+            and "dashboard.provenance == .synthetic" in summary
+            and synthetic_providers == {SOURCES / "StressInfrastructure/MockHealthDataProvider.swift"}
+            and bool(re.search(r"provenance\s*:\s*DataProvenance\s*\{\s*\.health\s*\}", healthkit))
         )),
         ("Inactive scene concealment hook", (
             "if scenePhase != .active" in views

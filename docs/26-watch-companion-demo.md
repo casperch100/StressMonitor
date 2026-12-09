@@ -8,7 +8,7 @@
 
 - SNA：DEV02 的 Watch App 展示 AP01 產出的合成評估摘要；iPhone 與 Watch 都沿用既有 Application、Domain 及 Synthetic Provider。按 ADR-001 保留真實健康資料處理邊界。
 - IFD-05 補充：iPhone 的「今日」取得合成評估 → 更新 Watch Connectivity application context → Watch 解碼最新摘要 → 使用者展開「比較依據」。連線或解碼不可用時，Watch 以同一合成來源在本機產生 Demo。
-- DC-07 延伸：版本化摘要包含評估狀態、相對方向、可缺的 SDNN（毫秒）及參考區間、量測與計算日期。摘要編碼限制於合成評估，排除原始樣本、識別碼、評分與歷史。接收端使用 schema 版本驗證並忽略較舊的更新。
+- DC-07 延伸：版本化摘要包含評估狀態、相對方向、可缺的 SDNN（毫秒）及參考區間、量測與計算日期。摘要只能由合成來源（provider provenance 為 `synthetic`）且採合成政策的 Dashboard 建立；政策版本不能代表資料來源，未宣告來源的 provider 一律視為健康資料而拒絕。排除原始樣本、識別碼、評分與歷史。接收端使用 schema 版本驗證並忽略較舊的更新。
 - BR-14、BR-16：僅同步合成摘要，Watch 不請求 HealthKit。畫面標示合成資料與來源，量測時間缺失時明示無量測。
 - 顯示選擇（2026-12-09 修正）：Watch 比較 iPhone 摘要與本機結果的計算時間，顯示較新者。系統保存的舊 application context 不可遮住較新的本機結果。來源標籤下方顯示計算時間。
 - 新鮮度（BR-07、BR-08）：Watch 於顯示時以量測時間判斷，超過合成政策的 `freshFor`（2 小時）即顯示「量測已過期」，不沿用送出端當時的方向。畫面每分鐘重評，回到前景時重新產生本機結果。
@@ -25,5 +25,6 @@ TC-026-D 驗收 Watch 啟動畫面的合成標示、最新狀態、HRV、量測�
 - watchOS Simulator SDK 建置通過。未簽署的 iPhone Release 平台建置通過，確認在 `StressMonitor.app/Watch/` 內包含 companion，且其 `WKCompanionAppBundleIdentifier` 與 iPhone 一致。
 - watchOS 26.5（23T570）安裝完成。Series 11（46mm）與 iPhone 17 Pro（iOS 26.5）模擬器已配對。
 - `testTodayAndComparison` 通過，驗證合成標示、HRV、量測時間、展開參考範圍及收起比較依據。
+- P2-5 修正（已執行，2026-12-09）：MVPChecks 以未宣告來源、但套用合成政策的 provider 驗證不能產生 Watch 摘要；移除來源閘門時此檢查失敗。privacy_audit 增至 7 項，新增 WatchConnectivity 僅限 `WatchDemoConnection.swift`、只用一次 `updateApplicationContext` 傳送 `WatchDemoSummary`、禁止其他傳輸 API，且只有 Mock provider 宣告合成來源；將 HealthKit provider 改成合成來源或加入 `transferUserInfo` 時此檢查失敗。
 - 修正後（已執行，2026-12-09）：MVPChecks 加入顯示選擇與新鮮度邊界檢查。Debug 設定加入 `ONLY_ACTIVE_ARCH = YES`，避免 Watch target 多建 x86_64 而找不到 `StressWatchUI`。`testTodayAndComparison` 在 Series 11（42mm）通過。`testPairedPhoneSummary` 以腳本在已配對模擬器通過：iPhone 重新啟動前，保存的舊 context 未遮住本機結果；重新啟動約 3 秒後顯示本輪 iPhone 摘要。測試設計：`testTodayAndComparison` 以 `-watchDemoLocalOnly` 隔離 iPhone context 並清空本機儲存，斷言來源為手錶本機。`testPairedPhoneSummary` 只接受計算時間晚於本輪開始的 iPhone 摘要，須以 `verification/watch_paired_ui_test.sh <iPhone UDID> <Watch UDID>` 執行。
 - 修正前紀錄：`testPairedPhoneSummary` 通過。啟動配對 iPhone 的合成資料版後，Watch 顯示「來自 iPhone 的示範」。此測試需要先啟動 iPhone app，並以 `TEST_RUNNER_STRESSMONITOR_TEST_PAIRED_PHONE=1` 啟用。
