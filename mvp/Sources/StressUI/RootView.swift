@@ -27,7 +27,11 @@ private final class AppModel: ObservableObject {
         }
         #if os(iOS)
         live = (try? LocalStore.appDirectory(for: "healthkit")).map {
-            MVPService(provider: HealthKitProvider(), store: LocalStore(directory: $0), policy: nil)
+            #if DEBUG
+            // TC-011-R. UI tests start the Apple Health mode from an empty local snapshot. HealthKit itself is untouched.
+            if ProcessInfo.processInfo.arguments.contains("-uiTestResetAppleHealthStore") { try? FileManager.default.removeItem(at: $0) }
+            #endif
+            return MVPService(provider: HealthKitProvider(), store: LocalStore(directory: $0), policy: nil)
         }
         #else
         live = nil
@@ -63,7 +67,8 @@ private final class AppModel: ObservableObject {
 
     /// TC-026-D. Debug builds only: the paired UI run relaunches the iPhone in Apple Health mode to
     /// exercise the P3-7 retraction through the same mode change a person makes in Settings.
-    /// It reads no health data and requests no permission.
+    /// Entering the mode reads HealthKit like a person's switch would; on a simulator there are no samples.
+    /// It never requests permission.
     private static var launchMode: Mode {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-uiTestAppleHealthMode") { return .appleHealth }
@@ -81,7 +86,8 @@ private final class AppModel: ObservableObject {
         guard let service else { return }
         switch mode {
         case .synthetic: dashboard = await service.refresh()
-        case .appleHealth: dashboard = await service.dashboard()
+        // M3. Foreground refresh is the normal path in both modes (IFD-05, technical architecture).
+        case .appleHealth: dashboard = await service.refresh()
         }
     }
 
@@ -184,14 +190,14 @@ public struct StressRootView: View {
         }
         #endif
         .onChange(of: scenePhase) { _, value in
-            if value == .active, model.mode == .synthetic {
+            if value == .active {
                 Task { await model.refresh() }
             }
         }
     }
 
     private var sourceLine: some View {
-        SourceLine(mode: model.mode, syncNote: syncNote)
+        SourceLine(mode: model.mode, syncNote: syncNote, lastRead: model.dashboard?.lastSuccessfulSyncAt)
     }
 
     private var syncNote: String? {
@@ -318,7 +324,7 @@ public struct StressRootView: View {
     private var trendPage: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SourceLine(mode: model.mode, syncNote: nil)
+                SourceLine(mode: model.mode, syncNote: nil, lastRead: model.dashboard?.lastSuccessfulSyncAt)
                 if let dashboard = model.dashboard {
                     let gauge = RangeGaugeModel(dashboard.current)
                     let band = gauge.hasBand ? gauge.lower.flatMap { lower in gauge.upper.map { (lower: lower, upper: $0, median: gauge.median) } } : nil
@@ -378,6 +384,7 @@ public struct StressRootView: View {
 private struct SourceLine: View {
     let mode: AppModel.Mode
     let syncNote: String?
+    let lastRead: Date?
 
     var body: some View {
         switch mode {
@@ -386,7 +393,8 @@ private struct SourceLine: View {
                 .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("sourceLine")
         case .appleHealth:
-            Text("資料來源：Apple 健康")
+            // BR-11 (M3). A snapshot is never presented as just updated: say when it was last read.
+            Text(SourceText.appleHealth(lastRead: lastRead, now: Date()))
                 .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("sourceLine")
         }
@@ -713,7 +721,7 @@ private extension Availability {
 }
 
 private extension Assessment {
-    var summary: LocalizedStringKey { AssessmentText.summary(status: status, direction: direction) }
+    var summary: String { AssessmentText.summary(status: status, direction: direction) }
 
     var summaryIcon: String {
         guard status == .ready else { return "info.circle" }
@@ -755,9 +763,9 @@ private extension Reason {
         case .stale: "請以顯示的量測時間為準，等下一筆資料更新。"
         case .baselineInsufficient: "需要累積更多相似條件下的量測，才能找出平常的範圍。"
         case .baselineFlat: "過去的量測數字太接近，目前無法建立有用的參考範圍。"
-        case .belowReference: "這次的心跳間隔變化（HRV）低於相似條件下的平常範圍。"
-        case .withinReference: "這次的心跳間隔變化（HRV）落在相似條件下的平常範圍內。"
-        case .aboveReference: "這次的心跳間隔變化（HRV）高於相似條件下的平常範圍。"
+        case .belowReference: "這筆量測的心跳間隔變化（HRV）低於相似條件下的平常範圍。"
+        case .withinReference: "這筆量測的心跳間隔變化（HRV）落在相似條件下的平常範圍內。"
+        case .aboveReference: "這筆量測的心跳間隔變化（HRV）高於相似條件下的平常範圍。"
         }
     }
 }
