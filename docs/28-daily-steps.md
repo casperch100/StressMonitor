@@ -29,5 +29,6 @@
 - 自動化（已執行）：MVPChecks 15/15，新增 TC-036 兩項。DC-11 的測試先寫成失敗（找不到 `StepsReading`）再實作：合成步數 5,130（12:50 UTC）、缺失與查詢錯誤為 none、未宣告步數的 provider 為 none、有無步數時評估與分數完全相同、暫停不查詢與清除後為空、0 與負數、跨日歸零、顯示文字不含目標或判斷字樣。MVPUnitChecks 9/9；privacy_audit 7/7（HealthKit 白名單加入 `.stepCount`，並檢查本機快照不含步數）。
 - 建置與 UI 測試（已執行）：iPhone 模擬器建置通過；SE 3（40mm）`testTodayAndComparison` 通過並檢查 Watch 步數列；已配對模擬器兩個配對測試通過（摘要多帶 `steps` 欄位）。
 - 截圖（已執行）：iPhone Today 顯示「今日步數 8,360 步 · 截至 今天 晚上 8:54」，位於心率與靜息心率下方。
-- 未驗證：HealthKit 實際步數統計與授權行為只編譯通過，沒有在模擬器或真機以真實資料執行（Blocked，同其他 HealthKit 類型）；iPhone 步數列沒有自動化 UI 測試；缺失文字、暫停時隱藏的畫面僅由邏輯測試覆蓋；UAT 待執行。
+- 未驗證：HealthKit 實際步數統計與授權行為只編譯通過，沒有在模擬器或真機以真實資料執行（Blocked，同其他 HealthKit 類型）；UAT 待執行。
+- iPhone UI 自動化（2026-12-10 已執行）：`StressMonitorUITests` 在 iPhone 17 模擬器 5 項通過，以 Debug 限定的 `-uiTestResetDemo`、`-uiTestScenario` 從空的合成資料開始：步數列有數值與「截至」、缺資料時為「目前沒有可顯示的步數」且不出現「0 步」、暫停後隱藏（TC-036）。反向驗證：缺失時顯示 0 步、暫停時仍顯示，兩項測試都失敗。
 - 不在範圍：Settings「有哪些資料可以看」未列步數；Watch 直接讀 HealthKit；步數歷史與趨勢。

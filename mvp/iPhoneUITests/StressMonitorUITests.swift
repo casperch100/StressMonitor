@@ -1,0 +1,154 @@
+import XCTest
+
+/// iPhone UI checks for the range gauge, trends and the value-only signals.
+/// Every launch starts from an empty synthetic store (`-uiTestResetDemo`); no health data is used.
+final class StressMonitorUITests: XCTestCase {
+    /// BR-19, BR-20, BR-21. Words that would turn a value into a judgement, a goal or a score.
+    private let judgement = ["正常", "偏低", "偏高", "異常", "警示", "風險", "缺氧", "目標", "達成", "分數", "0–100"]
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    // MARK: - TC-010-G, TC-036, TC-037, TC-038
+
+    /// Today shows the status, the gauge's text equivalent and the HRV value, and the background
+    /// signals as value, unit and time only. No score or judgement wording anywhere on the page.
+    @MainActor
+    func testTodayShowsGaugeAndValueOnlySignals() throws {
+        let app = launch()
+        XCTAssertTrue(app.staticTexts["和平常差不多"].waitForExistence(timeout: 20), "沒有狀態文字")
+        XCTAssertTrue(element(app, labelContaining: "平常範圍").waitForExistence(timeout: 5), "範圍儀表沒有文字等價")
+        XCTAssertTrue(app.staticTexts["毫秒"].exists, "沒有 HRV 毫秒值")
+
+        let steps = element(app, id: "todaySteps")
+        let breathing = element(app, id: "todayRespiration")
+        let oxygen = element(app, id: "todayOxygen")
+        XCTAssertTrue(steps.waitForExistence(timeout: 5))
+        XCTAssertTrue(steps.label.contains("步") && steps.label.contains("截至"), steps.label)
+        XCTAssertTrue(breathing.label.contains("次／分"), breathing.label)
+        XCTAssertTrue(oxygen.label.contains("%"), oxygen.label)
+
+        assertNoJudgement(app)
+        attachScreenshot(app, "today-typical")
+    }
+
+    /// Missing data is named, never shown as 0, and the gauge is hidden.
+    @MainActor
+    func testMissingScenarioIsNeutral() throws {
+        let app = launch(["-uiTestScenario", "missing"])
+        let steps = element(app, id: "todaySteps")
+        XCTAssertTrue(steps.waitForExistence(timeout: 20))
+        XCTAssertTrue(steps.label.contains("目前沒有可顯示的步數"), steps.label)
+        XCTAssertTrue(element(app, id: "todayRespiration").label.contains("目前沒有可顯示的呼吸率"))
+        XCTAssertTrue(element(app, id: "todayOxygen").label.contains("目前沒有可顯示的血氧"))
+        XCTAssertFalse(element(app, labelContaining: "0 步").exists, "缺失不可顯示為 0")
+        XCTAssertFalse(element(app, labelContaining: "平常範圍").exists, "沒有資料時不應顯示儀表")
+        assertNoJudgement(app)
+        attachScreenshot(app, "today-missing")
+    }
+
+    /// BR-15, BR-20, BR-21. A pause hides steps, respiration, oxygen and the gauge.
+    @MainActor
+    func testPauseHidesBackgroundSignals() throws {
+        let app = launch()
+        XCTAssertTrue(app.staticTexts["和平常差不多"].waitForExistence(timeout: 20))
+        tab(app, "設定").tap()
+        // Settings is a lazy list: the pause button only exists once it is scrolled into view.
+        XCTAssertTrue(app.staticTexts["資料來源"].waitForExistence(timeout: 10) || app.buttons["重新整理"].waitForExistence(timeout: 5))
+        let pause = app.buttons["暫停匯入"]
+        scrollUntilHittable(app, pause)
+        XCTAssertTrue(pause.isHittable, "找不到「暫停匯入」")
+        pause.tap()
+        tab(app, "今日").tap()
+        XCTAssertTrue(app.staticTexts["已暫停讀取"].waitForExistence(timeout: 10), "沒有暫停狀態")
+        XCTAssertFalse(element(app, id: "todaySteps").exists)
+        XCTAssertFalse(element(app, id: "todayRespiration").exists)
+        XCTAssertFalse(element(app, id: "todayOxygen").exists)
+        XCTAssertFalse(element(app, labelContaining: "平常範圍").exists)
+        attachScreenshot(app, "today-paused")
+    }
+
+    // MARK: - TC-012-T
+
+    /// Trends explain the points and the band. That points are never joined is checked by the attached screenshot.
+    @MainActor
+    func testTrendsExplainPointsAndBand() throws {
+        let app = launch()
+        XCTAssertTrue(app.staticTexts["和平常差不多"].waitForExistence(timeout: 20))
+        tab(app, "趨勢").tap()
+        XCTAssertTrue(app.staticTexts["近 7 天"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["每個點是一筆量測，淡色帶是你平常的範圍。"].exists, "缺少點與範圍帶的說明")
+        XCTAssertTrue(app.staticTexts["今日資料仍可能更新。"].exists, "缺少今天未結束的說明")
+        XCTAssertTrue(app.staticTexts["量測紀錄"].exists)
+        assertNoJudgement(app)
+        attachScreenshot(app, "trends")
+    }
+
+    // MARK: - TC-019-G
+
+    /// The largest accessibility text size keeps Today readable and its controls reachable.
+    @MainActor
+    func testLargestTextSizeKeepsTodayReachable() throws {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        XCTAssertTrue(app.staticTexts["和平常差不多"].waitForExistence(timeout: 20))
+        XCTAssertTrue(element(app, labelContaining: "平常範圍").exists)
+        let weekly = app.buttons["查看近 7 天"]
+        XCTAssertTrue(weekly.waitForExistence(timeout: 5))
+        scrollUntilHittable(app, weekly)
+        XCTAssertTrue(weekly.isHittable, "最大字級時無法到達「查看近 7 天」")
+        weekly.tap()
+        XCTAssertTrue(app.staticTexts["近 7 天"].waitForExistence(timeout: 10), "最大字級時無法進入趨勢")
+        attachScreenshot(app, "trends-largest-text")
+    }
+
+    // MARK: - Helpers
+
+    @MainActor
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestResetDemo"] + extra
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func element(_ app: XCUIApplication, id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    @MainActor
+    private func element(_ app: XCUIApplication, labelContaining text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    @MainActor
+    private func tab(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        let inBar = app.tabBars.buttons[name]
+        return inBar.exists ? inBar : app.buttons[name].firstMatch
+    }
+
+    @MainActor
+    private func scrollUntilHittable(_ app: XCUIApplication, _ target: XCUIElement) {
+        var attempts = 0
+        while !target.isHittable && attempts < 12 {
+            app.swipeUp()
+            attempts += 1
+        }
+    }
+
+    @MainActor
+    private func assertNoJudgement(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        for word in judgement {
+            XCTAssertFalse(element(app, labelContaining: word).exists, "畫面不應出現「\(word)」", file: file, line: line)
+        }
+    }
+
+    @MainActor
+    private func attachScreenshot(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

@@ -28,4 +28,5 @@
 - 自動化（已執行）：MVPChecks 17/17，新增 TC-037/038 兩項，先寫成失敗（`Dashboard` 沒有 `respiratoryRate`、`oxygenSaturation`）再實作。涵蓋：合成呼吸率 15 與血氧 97、各自獨立時間、有無這兩項時 HRV 評估與分數完全相同、血氧 100 可顯示而 100.0001、101、0、負數、NaN 不顯示、呼吸率 0、負數、無限大不顯示、只保留最近一筆、暫停隱藏、缺失與查詢錯誤為空、顯示文字含單位與時間且不含任何判斷字樣；Watch payload 欄位白名單加入心率與其量測時間。MVPUnitChecks 9/9；privacy_audit 7/7（HealthKit 白名單增為七種）。
 - 建置與 UI 測試（已執行）：iPhone 模擬器建置通過；SE 3（40mm）`testTodayAndComparison` 通過並檢查 Watch 心率行；已配對模擬器兩個配對測試通過。
 - 截圖（已執行）：iPhone Today 顯示「呼吸率 15 次／分 · 今天 下午 2:55」與「血氧飽和度 97 % · 今天 晚上 7:25」，在心率與靜息心率下方。
-- 未驗證：HealthKit 實際讀取、血氧的 0–1 比例換算與授權行為只編譯通過，沒有真實資料（Blocked）；錶款與地區是否有血氧資料需在目標裝置實測；缺失文字與暫停時隱藏只由邏輯測試覆蓋，沒有 UI 自動化；呼吸率與血氧列沒有 iPhone UI 自動化測試；UAT 待執行。
+- 未驗證：HealthKit 實際讀取、血氧的 0–1 比例換算與授權行為只編譯通過，沒有真實資料（Blocked）；錶款與地區是否有血氧資料需在目標裝置實測；UAT 待執行。
+- iPhone UI 自動化（2026-12-10 已執行）：`StressMonitorUITests` 在 iPhone 17 模擬器 5 項通過，以 Debug 限定的 `-uiTestResetDemo`、`-uiTestScenario` 從空的合成資料開始：呼吸率含「次／分」、血氧含「%」、缺資料時為中性文字、暫停後隱藏、畫面無判斷字樣（TC-037、TC-038）。

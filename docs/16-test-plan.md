@@ -25,7 +25,7 @@
 | TC-017 | AC-017 | Unit／CI | 固定 clock 比對排序、重試、版本、各狀態與同一輸出。 |
 | TC-018 | AC-018 | Privacy／真機 | 檢查 entitlements、依賴、備份排除、離線、記錄與清除；用合成資料做網路測試。 |
 | TC-019 | AC-019 | UI／UAT | UI 測最大字級、VoiceOver、Dark Mode、zh-Hant 與字串外部化。 |
-| TC-019-G | AC-019 | UI／UAT | 最大字級、VoiceOver 讀出儀表與趨勢的文字等價、深色模式；灰階截圖仍可辨識狀態；檢查沒有紅綠式好壞色彩。 |
+| TC-019-G | AC-019 | UI／UAT（iPhone UI 測試：`mvp/iPhoneUITests`） | 最大字級、VoiceOver 讀出儀表與趨勢的文字等價、深色模式；灰階截圖仍可辨識狀態；檢查沒有紅綠式好壞色彩。 |
 | TC-020 | AC-020 | Architecture | 編譯 Pure Swift Domain；查依賴、版本政策與用 mock 驗證 use case。 |
 | TC-021 | AC-021 | 研究／UI | 啟用才驗證完整日、局部日、空日和單次圖層隔離。 |
 | TC-022 | AC-022 | Unit | 啟用才驗證跨月 DST 與空日。 |

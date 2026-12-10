@@ -11,6 +11,16 @@
 		C00000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = C00000000000000000000006; buildPhases = (C00000000000000000000004); buildRules = (); dependencies = (B00000000000000000000011); name = WatchDemoUITests; productName = WatchDemoUITests; productReference = C00000000000000000000003; productType = "com.apple.product-type.bundle.ui-testing"; };
 		C00000000000000000000006 = {isa = XCConfigurationList; buildConfigurations = (C00000000000000000000007, C00000000000000000000008); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
 		C00000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.casperch100.StressMonitor.WatchDemoUITests; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = 4; TEST_TARGET_NAME = StressMonitorWatch; WATCHOS_DEPLOYMENT_TARGET = 10.0; }; name = Debug; };
+		D00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iPhoneUITests/StressMonitorUITests.swift; sourceTree = SOURCE_ROOT; };
+		D00000000000000000000002 = {isa = PBXBuildFile; fileRef = D00000000000000000000001; };
+		D00000000000000000000003 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = StressMonitorUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D00000000000000000000004 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D00000000000000000000002); runOnlyForDeploymentPostprocessing = 0; };
+		D00000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = D00000000000000000000006; buildPhases = (D00000000000000000000004); buildRules = (); dependencies = (D00000000000000000000009); name = StressMonitorUITests; productName = StressMonitorUITests; productReference = D00000000000000000000003; productType = "com.apple.product-type.bundle.ui-testing"; };
+		D00000000000000000000006 = {isa = XCConfigurationList; buildConfigurations = (D00000000000000000000007, D00000000000000000000008); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		D00000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = com.casperch100.StressMonitor.UITests; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = 1; TEST_TARGET_NAME = StressMonitor; }; name = Debug; };
+		D00000000000000000000008 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = com.casperch100.StressMonitor.UITests; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = 1; TEST_TARGET_NAME = StressMonitor; }; name = Release; };
+		D00000000000000000000009 = {isa = PBXTargetDependency; target = A00000000000000000000002; targetProxy = D0000000000000000000000A; };
+		D0000000000000000000000A = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = A00000000000000000000002; remoteInfo = StressMonitor; };
 		C00000000000000000000008 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.casperch100.StressMonitor.WatchDemoUITests; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = 4; TEST_TARGET_NAME = StressMonitorWatch; WATCHOS_DEPLOYMENT_TARGET = 10.0; }; name = Release; };
 		B00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressMonitorWatchApp.swift; sourceTree = "<group>"; };
 		B00000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = StressMonitorWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -98,7 +108,7 @@
 
 /* Begin PBXGroup section */
 		A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000005, B00000000000000000000003, A00000000000000000000004); sourceTree = "<group>"; };
-		A00000000000000000000004 /* Products */ = {isa = PBXGroup; children = (A00000000000000000000009, B00000000000000000000002, C00000000000000000000003); name = Products; sourceTree = "<group>"; };
+		A00000000000000000000004 /* Products */ = {isa = PBXGroup; children = (A00000000000000000000009, B00000000000000000000002, C00000000000000000000003, D00000000000000000000003); name = Products; sourceTree = "<group>"; };
 		A00000000000000000000005 /* iPhone */ = {isa = PBXGroup; children = (A00000000000000000000006, A00000000000000000000007, A00000000000000000000008, A00000000000000000000023); path = iPhone; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
@@ -143,7 +153,7 @@
 			productRefGroup = A00000000000000000000004;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (A00000000000000000000002, B00000000000000000000012, C00000000000000000000005);
+			targets = (A00000000000000000000002, B00000000000000000000012, C00000000000000000000005, D00000000000000000000005);
 		};
 /* End PBXProject section */
 

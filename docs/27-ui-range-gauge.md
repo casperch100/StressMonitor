@@ -62,5 +62,6 @@
 - 自動化（已執行）：MVPChecks 13/13，新增 TC-010-G（DC-10 全部狀態、邊界、夾住、文字等價、經真實評估）與 `DisplayTime`；MVPUnitChecks 9/9；privacy_audit 7/7。TC-010-G 先寫成失敗的測試（找不到 `RangeGaugeModel`）再實作；`DisplayTime` 的檢查與實作同時完成，沒有先看到失敗。
 - 建置與 UI 測試（已執行）：iPhone 模擬器建置（內嵌 Watch）通過；SE 3（40mm）上 `testTodayAndComparison` 通過，檢查來源行在第一屏且含「合成資料 · 手錶本機示範 · 時間」，並確認範圍儀表的文字等價存在；已配對模擬器 `testPairedPhoneSummary`、`testPairedPhoneRetraction` 通過。
 - 截圖（已執行）：iPhone Today、Trends 的淺色與深色，Watch 第一屏，與原型一致。
-- 待執行：TC-012-T 與 TC-019-G 的 iPhone UI 自動化尚未建立（目前只有截圖目視）；真機最大字級與 VoiceOver；灰階辨識；UAT 對「位置」的理解與誤讀。這些項目維持 Tested 之前的狀態，不標為 Verified 或 Validated。
+- iPhone UI 自動化（2026-12-10 已執行）：`StressMonitorUITests` 在 iPhone 17 模擬器 5 項通過，以 Debug 限定的 `-uiTestResetDemo`、`-uiTestScenario` 從空的合成資料開始：今日頁狀態、儀表文字等價與毫秒值、無判斷字樣（TC-010-G）；趨勢頁點與範圍帶的說明、今天未結束（TC-012-T，點不連線以附件截圖目視）；最大字級時可捲動並進入趨勢（TC-019-G）。
+- 待執行：真機最大字級與 VoiceOver 朗讀；深色模式的自動化；灰階辨識；UAT 對「位置」的理解與誤讀。這些項目維持 Tested 之前的狀態，不標為 Verified 或 Validated。
 - 渲染原型與規格見 `mvp/Sources/StressPrototype`，可用 `PrototypeRender` 輸出對照圖。

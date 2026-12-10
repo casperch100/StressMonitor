@@ -17,8 +17,13 @@ private final class AppModel: ObservableObject {
     private let live: MVPService?
 
     init() {
+        let scenario = Self.launchScenario
         demo = (try? LocalStore.appDirectory(for: "synthetic")).map {
-            MVPService(provider: MockHealthDataProvider(), store: LocalStore(directory: $0), policy: .synthetic)
+            #if DEBUG
+            // TC-019-G. UI tests start from an empty synthetic store; health data is never touched.
+            if ProcessInfo.processInfo.arguments.contains("-uiTestResetDemo") { try? FileManager.default.removeItem(at: $0) }
+            #endif
+            return MVPService(provider: MockHealthDataProvider(scenario: scenario), store: LocalStore(directory: $0), policy: .synthetic)
         }
         #if os(iOS)
         live = (try? LocalStore.appDirectory(for: "healthkit")).map {
@@ -35,6 +40,25 @@ private final class AppModel: ObservableObject {
     func start() async {
         guard dashboard == nil else { return }
         await select(Self.launchMode)
+    }
+
+    /// TC-036–038. Debug builds only: `-uiTestScenario missing|stale|invalid|active|queryError`
+    /// picks a synthetic scenario so UI tests can check the neutral empty and error states.
+    private static var launchScenario: MockHealthDataProvider.Scenario {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-uiTestScenario"), index + 1 < arguments.count {
+            switch arguments[index + 1] {
+            case "missing": return .missing
+            case "stale": return .stale
+            case "invalid": return .invalid
+            case "active": return .active
+            case "queryError": return .queryError
+            default: break
+            }
+        }
+        #endif
+        return .typical
     }
 
     /// TC-026-D. Debug builds only: the paired UI run relaunches the iPhone in Apple Health mode to
