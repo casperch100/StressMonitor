@@ -1,6 +1,6 @@
 # TestFlight 執行稿
 
-**狀態為本機草稿，等待專案擁有人核准上傳。** 此稿涵蓋第一個內部 build、外部測試及後續移交 App Review 的取證。四類 HealthKit 資料的真機驗證維持 Blocked，UAT 待執行，所有預期評估的 `score` 均為 null。
+**狀態為本機草稿，等待專案擁有人核准上傳。** 此稿涵蓋第一個內部 build、外部測試及後續移交 App Review 的取證。七類 HealthKit 資料（2026-12-10 起含步數、呼吸率與血氧飽和度）的真機驗證維持 Blocked，UAT 待執行，所有預期評估的 `score` 均為 null。
 
 ## 上傳前
 

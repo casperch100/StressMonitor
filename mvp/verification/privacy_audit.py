@@ -33,8 +33,26 @@ def main():
         if re.search(r"provenance\s*:\s*DataProvenance\s*\{\s*\.synthetic\s*\}", path.read_text())
     }
 
+    # M2. One list of HealthKit read types: what the adapter requests must match what the person is told.
+    read_identifiers = {"heartRateVariabilitySDNN", "heartRate", "restingHeartRate", "stepCount", "respiratoryRate", "oxygenSaturation"}
+    requested = set(re.findall(r"identifier = \.(\w+)", healthkit)) | set(re.findall(r"forIdentifier: \.(\w+)", healthkit))
+    read_names = ["HRV", "心率", "靜息心率", "心跳序列", "步數", "呼吸率", "血氧"]
+    settings_lines = [line for line in views.splitlines() if "僅請求讀取" in line]
+    usage = str(info.get("NSHealthShareUsageDescription", ""))
+    policy = (ROOT.parent / "docs/release/03-privacy-policy.md").read_text()
+    read_types_consistent = (
+        requested == read_identifiers
+        and "HKSeriesType.heartbeat()" in healthkit
+        and len(settings_lines) == 1
+        and all(name in settings_lines[0] for name in read_names)
+        and all(name in usage for name in read_names)
+        # The policy names HRV in full ("心率變異性 SDNN").
+        and all(("心率變異性" if name == "HRV" else name) in policy for name in read_names)
+    )
+
     checks = [
         ("Read-only HealthKit usage and entitlement", (
+            read_types_consistent and
             entitlement == {"com.apple.developer.healthkit": True}
             and bool(info.get("NSHealthShareUsageDescription"))
             and "NSHealthUpdateUsageDescription" not in info

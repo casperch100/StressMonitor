@@ -19,7 +19,7 @@
 |---|---|---|
 | REL-01 | **Blocked · Xcode、iOS SDK、iOS Archive** | 此 Mac 目前只有 Command Line Tools。安裝或使用具完整 Xcode／iOS SDK 的 Mac，先完成 Simulator 冒煙與 Release Archive。查證日 Apple 要求 Xcode 26 或更新版與 iOS 26 SDK。專案的 iOS 17 仍是部署下限候選。[Apple SDK 要求](https://developer.apple.com/support/upcoming-requirements/) |
 | REL-02 | **待擁有人確認 · Team 與 App Store Connect** | 核對 Apple Developer Program 會員資格、Apple Account 角色、適用協議、Bundle ID 可用性、App ID 與 HealthKit capability，再驗證已簽署成果。App record、Team、profile、Apple ID／SKU 尚待確認。 |
-| REL-03 | **Blocked · 真機與裝置隱私** | 需要相容的 iPhone／Apple Watch、可用簽署與受控測試資料。保留四種 HealthKit 可見性、權限、同步、鎖定、備份及 App Switcher 的證據。見 [Phase 4 矩陣](23-phase4-verification.md)。 |
+| REL-03 | **Blocked · 真機與裝置隱私** | 需要相容的 iPhone／Apple Watch、可用簽署與受控測試資料。保留七種 HealthKit（2026-12-10 起含步數、呼吸率與血氧飽和度）可見性、權限、同步、鎖定、備份及 App Switcher 的證據。見 [Phase 4 矩陣](23-phase4-verification.md)。 |
 | REL-04 | **待執行 · UAT** | 核准 6 項任務、招募範圍與門檻。以合成 iPhone 測試 build 執行，更新結果並處理上架阻塞。見 [UAT 計畫](24-uat-plan.md)。 |
 | REL-05 | **待擁有人確認 · 公開隱私與支援** | 確認營運者、客服及 Beta 聯絡、隱私聯絡、生效日期及回饋保存政策。批准公開政策與支援 HTTPS URL。加入易於找到的 App 內政策連結，再核對隱私標籤與最終 Xcode Privacy Report。 |
 | REL-06 | **待核准素材 · 品牌、圖示、截圖** | 確認工作名稱、權利人與原創 App Icon，加入 iPhone target。Apple 平台規格以候選 build 擷取合成三頁，核對解析度及隱私。 |

@@ -605,7 +605,8 @@ private struct SettingsView: View {
                         .disabled(model.busy)
                 }
                 if model.mode == .appleHealth {
-                    Text("僅請求讀取 HRV、心率、靜息心率及心跳序列。")
+                    // M2, BR-01. Must list every type HealthKitProvider requests; privacy_audit checks the match.
+                    Text("僅請求讀取 HRV、心率、靜息心率、心跳序列、步數、呼吸率與血氧飽和度。")
                     Button("請求 Apple 健康讀取權限") { Task { await model.requestAccess() } }
                         .disabled(model.busy || model.dashboard?.paused == true)
                     if let message = model.accessMessage { Text(message).font(.footnote) }

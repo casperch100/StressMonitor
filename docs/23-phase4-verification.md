@@ -39,7 +39,7 @@
 
 | 項目 | 狀態及證據 |
 |---|---|
-| 授權與資料最小化 | **Verified（原始碼／設定）**。四種類型、空 write set、單一 HealthKit entitlement、無寫入用途說明。示範為預設，需使用者主動切換 Apple 健康。介面依讀取實際結果顯示，空結果維持中性。 |
+| 授權與資料最小化 | **Verified（原始碼／設定，Phase 4 當時）**。四種類型、空 write set、單一 HealthKit entitlement、無寫入用途說明。示範為預設，需使用者主動切換 Apple 健康。介面依讀取實際結果顯示，空結果維持中性。 |
 | 本機、無外傳 | **Verified（程式／macOS 合成路徑）**。無執行時網路／分析、雲端、分享或第三方依賴整合。`sandbox-exec` 阻擋網路的對照回傳 EPERM，Release 合成整合檢查 10／10 通過。 |
 | 隔離、清除與備份 | **Tested（合成）**。來源目錄分離，原子存檔、清除後暫停、在途更新失效。程式碼檢查 iOS 檔案保護與備份排除。實際 iOS 鎖定、備份、檔案屬性與符合適用保護的 storage environment 維持 **Blocked**。 |
 | 預覽及可及性 | 非活躍畫面新增本機遮蔽，避免直接顯示量測內容。程式與 macOS 編譯已確認，iOS App Switcher 擷取時序、鎖定與 VoiceOver 覆核維持 **Blocked**。 |
@@ -79,3 +79,5 @@ python3 mvp/verification/privacy_audit.py
 ```
 
 iPhone 專案、Info.plist、entitlement 與共享 scheme 以結構驗證通過。Phase 5 尚未進入。
+
+> 2026-12-10 附註：Phase 4 之後讀取類型增為七種（ADR-007、ADR-008）。上表「四種類型」是當時的驗證紀錄，未重新驗證七種的真機行為。設定頁說明、Info.plist、隱私政策與實際請求的一致性，改由 privacy_audit 第 1 項自動檢查（審查 M2）。
