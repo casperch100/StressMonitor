@@ -19,7 +19,10 @@ let package = Package(
         .target(name: "StressPresentation", dependencies: ["StressDomain"]),
         .target(name: "StressUI", dependencies: ["StressApplication", "StressDomain", "StressInfrastructure", "StressPresentation"]),
         .target(name: "StressWatchUI", dependencies: ["StressApplication", "StressInfrastructure", "StressDomain", "StressPresentation"]),
-        .executableTarget(name: "MVPChecks", dependencies: ["StressDomain", "StressApplication", "StressInfrastructure"]),
+        // Prototype only. Not referenced by the app targets; sample data, no HealthKit, no storage.
+        .target(name: "StressPrototype", dependencies: ["StressDomain", "StressPresentation"]),
+        .executableTarget(name: "PrototypeRender", dependencies: ["StressPrototype", "StressDomain"]),
+        .executableTarget(name: "MVPChecks", dependencies: ["StressDomain", "StressApplication", "StressInfrastructure", "StressPresentation"]),
         .executableTarget(name: "MVPUnitChecks", dependencies: ["StressDomain"]),
         .executableTarget(
             name: "StressMonitorPreview", dependencies: ["StressUI"],

@@ -6,7 +6,7 @@ Apple 的 App Privacy 問卷將「只在裝置上處理」與「傳出裝置供�
 
 | 項目 | 目前證據 | 待確認的 App Store Connect 分類 |
 |---|---|---|
-| Health & Fitness | HealthKit 唯讀四類。必要量測、來源、時間、歷史和序列摘要在本機。 | 預填僅裝置端處理。若任何從健康資料推導的資訊傳出裝置，重判為相應資料類型、用途及關聯。 |
+| Health & Fitness | HealthKit 唯讀七類（含今日步數、呼吸率與血氧飽和度）。必要量測、來源、時間、歷史和序列摘要在本機。 | 預填僅裝置端處理。若任何從健康資料推導的資訊傳出裝置，重判為相應資料類型、用途及關聯。 |
 | Contact Info／User Content | App 無註冊、登入或內建客服收集。候選支援頁提供使用者主動聯絡。 | 營運者確認客服信箱是否接收聯絡與內容、保存期限、Apple optional disclosure 條件是否全部成立。 |
 | Diagnostics／Usage Data | App 無自建崩潰回報、產品分析 SDK 或日誌傳送。TestFlight 會依實際使用途徑提供回饋資訊。 | 區分 Apple 自行處理的平台資料和開發者可存取的收集，確定最終回答。 |
 | Identifiers／Tracking | App 無廣告、ATT、IDFA、跨公司追蹤或第三方 SDK。 | 目前提案不追蹤、不填追蹤網域。 |

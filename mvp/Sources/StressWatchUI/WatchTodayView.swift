@@ -62,30 +62,40 @@ public struct WatchTodayView: View {
 
     @ViewBuilder
     private func content(now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("合成資料 · 示範").font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
             if let shown = displayed {
                 let summary = shown.summary
                 let stale = summary.isStale(at: now)
-                // BR-16. Source and calculation time sit with the synthetic label, visible without scrolling.
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(shown.source == .phone ? "來自 iPhone 的示範" : "手錶本機示範")
-                        .accessibilityIdentifier(
-                            "watchDemo.source.\(shown.source.rawValue).\(Int(summary.calculatedAt.timeIntervalSince1970))"
-                        )
-                    Text("計算於 \(summary.calculatedAt.formatted(.dateTime.month().day().hour().minute()))")
-                }
-                .font(.caption2).foregroundStyle(.secondary)
+                // BR-14, BR-16. Synthetic label, source and calculation time share one line on the first screen.
+                Text(sourceLine(shown.source, summary))
+                    .font(.caption2).foregroundStyle(.secondary)
+                    .accessibilityIdentifier(
+                        "watchDemo.source.\(shown.source.rawValue).\(Int(summary.calculatedAt.timeIntervalSince1970))"
+                    )
                 Text(headline(summary, stale: stale)).font(.headline).accessibilityAddTraits(.isHeader)
+                // BR-18. Position against the person's own range; never a score.
+                RangeGauge(model: gauge(summary, stale: stale), compact: true)
                 if let value = summary.hrv {
                     Text("HRV \(value, format: .number.precision(.fractionLength(0...1))) 毫秒")
                         .monospacedDigit()
                 }
                 if let date = summary.measuredAt {
-                    Text("量測 \(date.formatted(.dateTime.month().day().hour().minute()))")
+                    Text("量測 \(DisplayTime.text(date, now: now))")
                         .font(.caption).foregroundStyle(.secondary)
                 } else {
                     Text("沒有可用的量測時間").font(.caption)
+                }
+                // RQ-039. The synthetic heart rate with its own time; the row is absent when there is none.
+                if let rate = summary.heartRate, let at = summary.heartRateMeasuredAt {
+                    Text("心率 \(rate) 下／分 · \(DisplayTime.text(at, now: now))")
+                        .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        .accessibilityIdentifier("watchDemo.heartRate")
+                }
+                // BR-20. Only a synthetic count from the demo; the row is absent when there is none.
+                if let steps = summary.steps {
+                    Text("步數 \(StepsDisplay.digits(steps))")
+                        .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        .accessibilityIdentifier("watchDemo.steps")
                 }
                 Button {
                     showsComparison.toggle()
@@ -109,11 +119,25 @@ public struct WatchTodayView: View {
                     .font(.caption)
                 }
             } else if loadFailed {
+                Text("合成資料 · 示範").font(.caption2).foregroundStyle(.secondary)
                 Text("目前無法載入示範資料。")
             } else {
+                Text("合成資料 · 示範").font(.caption2).foregroundStyle(.secondary)
                 ProgressView("載入示範")
             }
         }
+    }
+
+    private func sourceLine(_ source: Source, _ summary: WatchDemoSummary) -> String {
+        let name = source == .phone ? String(localized: "來自 iPhone 的示範") : String(localized: "手錶本機示範")
+        let time = summary.calculatedAt.formatted(date: .omitted, time: .shortened)
+        return "\(String(localized: "合成資料")) · \(name) · \(time)"
+    }
+
+    // BR-18. A stale reading is shown hollow; the median is not part of the Watch payload.
+    private func gauge(_ summary: WatchDemoSummary, stale: Bool) -> RangeGaugeModel {
+        RangeGaugeModel(status: stale ? .stale : summary.status, direction: summary.direction,
+                        value: summary.hrv, lower: summary.lower, upper: summary.upper, median: nil)
     }
 
     private func start() async {

@@ -14,8 +14,10 @@
 | TC-008 | AC-008 | Unit | 組合有效、基準不足、過期與運動；觀察與分數依契約各自可空。 |
 | TC-009 | AC-009 | Unit／研究 | 先以合成輸入驗證拒絕開啟。僅在 Phase 2 核准後驗證邊界、同值與 Py／Swift 一致。 |
 | TC-010 | AC-010 | UI／UAT | 斷言 reason code 到 zh-Hant 字串；UAT 要求正確複述原因及限制。 |
+| TC-010-G | AC-010 | Unit／UI | MVPChecks 驗證 DC-10：位置與刻度範圍、各狀態（within／above／below／noBaseline／stale／hidden）、量值等於 lower／upper 的邊界、無範圍、被夾住的位置；UI 檢查主畫面同時有狀態文字、儀表與毫秒值，且無分數字樣。 |
 | TC-011 | AC-011 | Integration | 用不同測量、匯入、計算時刻與跨時區輸入驗證 Today 和紀錄。 |
 | TC-012 | AC-012 | Unit／UI | 注入不連續今日點、全天無資料及 DST，檢查缺口與不跨日。 |
+| TC-012-T | AC-012 | UI | 趨勢圖以點呈現且不連線、範圍帶存在、無資料日標示「無資料」、今天的點為空心；含缺日的七日範例。 |
 | TC-013 | AC-013 | Integration | 跨月和時區查詢，混基準版本、空日、同測量時間及晚到資料。 |
 | TC-014 | AC-014 | UI／UAT | 檢查設定頁欄位；以成人目標使用者完成 What、Why、Trend 三個複述任務。 |
 | TC-015 | AC-015 | Unit／UI | 覆蓋空資料、過期、未核准 freshness、異常與服務出錯，檢查結果和文案。 |
@@ -23,6 +25,7 @@
 | TC-017 | AC-017 | Unit／CI | 固定 clock 比對排序、重試、版本、各狀態與同一輸出。 |
 | TC-018 | AC-018 | Privacy／真機 | 檢查 entitlements、依賴、備份排除、離線、記錄與清除；用合成資料做網路測試。 |
 | TC-019 | AC-019 | UI／UAT | UI 測最大字級、VoiceOver、Dark Mode、zh-Hant 與字串外部化。 |
+| TC-019-G | AC-019 | UI／UAT | 最大字級、VoiceOver 讀出儀表與趨勢的文字等價、深色模式；灰階截圖仍可辨識狀態；檢查沒有紅綠式好壞色彩。 |
 | TC-020 | AC-020 | Architecture | 編譯 Pure Swift Domain；查依賴、版本政策與用 mock 驗證 use case。 |
 | TC-021 | AC-021 | 研究／UI | 啟用才驗證完整日、局部日、空日和單次圖層隔離。 |
 | TC-022 | AC-022 | Unit | 啟用才驗證跨月 DST 與空日。 |
@@ -39,6 +42,10 @@
 | TC-033 | AC-033 | Scope | 審查 App 功能、資料類型及畫面入口。 |
 | TC-034 | AC-034 | Architecture／Privacy | 檢查 bundle、依賴清單、路由與斷網主流程。 |
 | TC-035 | AC-035 | Scope／Privacy | 檢查依賴、購買入口、資料申報與人工範圍審查。 |
+| TC-036 | AC-036 | Integration／UI | MVPChecks 驗證 DC-11：合成與缺失、零與無統計分開、暫停不查詢、未宣告來源回傳 none、有無步數時 HRV 評估完全相同、不含目標或達成率字樣；UI 檢查今日頁步數列與中性缺失文字；真機另測授權後的實際統計。 |
+| TC-037 | AC-037 | Integration／UI | MVPChecks 驗證呼吸率樣本的接收、最近一筆、獨立時間、缺失、暫停、不合格值與零權重；顯示文字不含判斷字樣；UI 檢查今日頁列；真機另測實際可見性。 |
+| TC-038 | AC-038 | Integration／UI | 同 TC-037，另驗證百分比上限 100、HealthKit 比例換算與不含閾值或警示；真機另測錶款與地區的可見性。 |
+| TC-039 | AC-039 | UI | Watch UI 測試檢查合成心率行與量測時間；payload 欄位白名單；真實來源不產生心率欄位。 |
 
 ## 資料與判定
 

@@ -14,7 +14,8 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
     public func authorize() async -> Access {
         guard HKHealthStore.isHealthDataAvailable() else { return .unsupported }
         do {
-            let types = try Set<HKObjectType>(Metric.allCases.map { try sampleType($0) })
+            var types = try Set<HKObjectType>(Metric.allCases.map { try sampleType($0) })
+            if let steps = HKObjectType.quantityType(forIdentifier: .stepCount) { types.insert(steps) }
             try await store.requestAuthorization(toShare: [], read: types)
             return Task.isCancelled ? .cancelled : .completed
         } catch let error as HKError where error.code == .errorUserCanceled {
@@ -44,6 +45,26 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
         }
     }
 
+    /// BR-20, DC-11. A cumulative sum of today's steps. No statistic, no authorization or any failure is none, never 0.
+    public func dailySteps(dayStart: Date, asOf: Date) async -> StepsReading {
+        guard HKHealthStore.isHealthDataAvailable(),
+              let type = HKObjectType.quantityType(forIdentifier: .stepCount) else { return .none }
+        let window = HKQuery.predicateForSamples(withStart: dayStart, end: asOf, options: .strictStartDate)
+        do {
+            let sum: Double? = try await run { finish in
+                HKStatisticsQuery(quantityType: type, quantitySamplePredicate: window, options: .cumulativeSum) {
+                    _, statistics, error in
+                    if let error { finish(.failure(error)) }
+                    else { finish(.success(statistics?.sumQuantity()?.doubleValue(for: .count()))) }
+                }
+            }
+            guard let sum, sum.isFinite, sum >= 0 else { return .none }
+            return .count(Int(sum.rounded()), asOf: asOf)
+        } catch {
+            return .none
+        }
+    }
+
     private enum QueryError: Error { case unsupportedType, incompletePage, timeout }
 
     private func sampleType(_ metric: Metric) throws -> HKSampleType {
@@ -52,6 +73,8 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
         case .sdnn: identifier = .heartRateVariabilitySDNN
         case .heartRate: identifier = .heartRate
         case .restingHeartRate: identifier = .restingHeartRate
+        case .respiratoryRate: identifier = .respiratoryRate
+        case .oxygenSaturation: identifier = .oxygenSaturation
         case .heartbeatSeries: return HKSeriesType.heartbeat()
         }
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { throw QueryError.unsupportedType }
@@ -139,9 +162,12 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
     }
 
     private func normalize(_ sample: HKQuantitySample, metric: Metric, observedAt: Date) -> Sample {
-        let unit: HKUnit = metric == .sdnn
-            ? .secondUnit(with: .milli)
-            : .count().unitDivided(by: .minute())
+        // BR-21. HealthKit stores oxygen saturation as a 0–1 fraction; the app shows a percentage.
+        let unit: HKUnit = switch metric {
+        case .sdnn: .secondUnit(with: .milli)
+        case .oxygenSaturation: .percent()
+        default: .count().unitDivided(by: .minute())
+        }
         var context: Context = .unknown
         if metric == .heartRate,
            (sample.metadata?[HKMetadataKeyHeartRateMotionContext] as? NSNumber)?.intValue == HKHeartRateMotionContext.active.rawValue {
@@ -154,7 +180,8 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
             context: context, durationGroup: "unclassified"
         )
         return Sample(id: sample.uuid.uuidString, metric: metric,
-                      value: sample.quantity.is(compatibleWith: unit) ? sample.quantity.doubleValue(for: unit) : nil,
+                      value: sample.quantity.is(compatibleWith: unit)
+                          ? sample.quantity.doubleValue(for: unit) * (metric == .oxygenSaturation ? 100 : 1) : nil,
                       unit: metric.unit, start: sample.startDate, end: sample.endDate, observedAt: observedAt, profile: profile)
     }
 

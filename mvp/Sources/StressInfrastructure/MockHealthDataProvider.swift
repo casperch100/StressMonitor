@@ -17,6 +17,13 @@ public struct MockHealthDataProvider: HealthDataProvider {
 
     public func authorize() async -> Access { .completed }
 
+    /// A repeatable synthetic count: 9,600 steps spread evenly over the local day, in tens.
+    public func dailySteps(dayStart: Date, asOf: Date) async -> StepsReading {
+        if scenario == .missing || scenario == .queryError { return .none }
+        let elapsed = max(0, min(asOf.timeIntervalSince(dayStart), 86_400))
+        return .count(Int(elapsed / 86_400 * 9_600) / 10 * 10, asOf: asOf)
+    }
+
     public func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch] {
         if scenario == .missing { return Dictionary(uniqueKeysWithValues: Metric.allCases.map { ($0, Batch(.noVisibleSamples)) }) }
         if scenario == .queryError { return Dictionary(uniqueKeysWithValues: Metric.allCases.map { ($0, Batch(.unavailable)) }) }
@@ -43,10 +50,14 @@ public struct MockHealthDataProvider: HealthDataProvider {
         hrv.append(target)
         let heart = sample(.heartRate, 68, end: latest.addingTimeInterval(-120))
         let resting = sample(.restingHeartRate, 56, end: latest.addingTimeInterval(-3_600))
+        let breathing = sample(.respiratoryRate, 15, end: latest.addingTimeInterval(-6 * 3_600))
+        let oxygen = sample(.oxygenSaturation, 97, end: latest.addingTimeInterval(-90 * 60))
         return [
             .sdnn: Batch(.observed, samples: hrv.filter { $0.end >= since }, latestID: target.id),
             .heartRate: Batch(.observed, samples: [heart], latestID: heart.id),
             .restingHeartRate: Batch(.observed, samples: [resting], latestID: resting.id),
+            .respiratoryRate: Batch(.observed, samples: [breathing], latestID: breathing.id),
+            .oxygenSaturation: Batch(.observed, samples: [oxygen], latestID: oxygen.id),
             .heartbeatSeries: Batch(.observed, series: SeriesEvidence(
                 beats: 48, gapCount: 1, longestSegment: 28, sampleID: "mock/heartbeat/\(bucket)",
                 measuredAt: latest, observedAt: asOf

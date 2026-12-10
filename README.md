@@ -10,6 +10,14 @@ StressMonitor 是以 Apple Watch 與 Apple Health 資料為基礎的 iPhone 健�
 
 Apple Watch 合成資料版使用 Xcode 的 `StressMonitorWatch` scheme，選擇 Apple Watch 模擬器後按 Run。可查看今日 HRV、量測時間與比較依據。配對 iPhone 的 `StressMonitor` 可提供合成摘要，手錶也能產生本機示範。見 [Watch Demo 驗收範圍](docs/26-watch-companion-demo.md)。
 
+## 介面方向
+
+Today、Trends 與 Watch 以範圍儀表呈現「今天落在你平常範圍的哪裡」，不顯示 0–100 分數。見 [UI 範圍儀表與趨勢](docs/27-ui-range-gauge.md) 與 [ADR-006](docs/adr/ADR-006-range-gauge.md)。
+
+今日步數作為背景資訊顯示在 Today 與 Watch 示範，不進入評估。見 [今日步數](docs/28-daily-steps.md) 與 [ADR-007](docs/adr/ADR-007-daily-steps.md)。
+
+心率、呼吸率與血氧飽和度只顯示數值與量測時間，不做任何判斷。見 [心率、呼吸率與血氧](docs/29-vitals-display.md) 與 [ADR-008](docs/adr/ADR-008-vitals-display-only.md)。
+
 ## Phase 0 審查入口
 
 1. [產品定位與待決事項](docs/01-product-vision.md)、[Welldo 競品分析](docs/02-competitor-analysis.md)、[MoSCoW](docs/03-mvp-scope.md)

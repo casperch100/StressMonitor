@@ -7,3 +7,6 @@
 - [ADR-003 · 版本化本機資料與持久層](ADR-003-local-storage.md)
 - [ADR-004 · 商業權益擴充點](ADR-004-entitlements.md)
 - [ADR-005 · 簡化 Clean Architecture](ADR-005-clean-architecture.md)
+- [ADR-006 · 範圍儀表取代分數作為主視覺](ADR-006-range-gauge.md)
+- [ADR-007 · 今日步數作為背景資訊](ADR-007-daily-steps.md)
+- [ADR-008 · 呼吸率與血氧只顯示數值與時間](ADR-008-vitals-display-only.md)

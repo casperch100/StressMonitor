@@ -10,6 +10,8 @@
 - IFD-05 補充：iPhone 的「今日」取得合成評估 → 更新 Watch Connectivity application context → Watch 解碼最新摘要 → 使用者展開「比較依據」。連線或解碼不可用時，Watch 以同一合成來源在本機產生 Demo。
 - DC-07 延伸：版本化摘要包含評估狀態、相對方向、可缺的 SDNN（毫秒）及參考區間、量測與計算日期。摘要只能由合成來源（provider provenance 為 `synthetic`）且採合成政策的 Dashboard 建立；政策版本不能代表資料來源，未宣告來源的 provider 一律視為健康資料而拒絕。排除原始樣本、識別碼、評分與歷史。接收端使用 schema 版本驗證並忽略較舊的更新。
 - BR-14、BR-16：僅同步合成摘要，Watch 不請求 HealthKit。畫面標示合成資料與來源，量測時間缺失時明示無量測。
+- 步數（2026-12-10，[ADR-007](adr/ADR-007-daily-steps.md)、BR-20）：合成摘要新增可缺的 `steps` 欄位，並在 [ADR-008](adr/ADR-008-vitals-display-only.md) 加入合成心率與其量測時間（RQ-039，共十一個欄位），Watch 第一屏在量測時間下方顯示「心率 N 下／分 · 時間」與「步數 N」，沒有時各行不顯示；呼吸率與血氧不上 Watch；真實來源不產生此欄位。細節見 [28](28-daily-steps.md)。
+- 範圍儀表（2026-12-10，[ADR-006](adr/ADR-006-range-gauge.md)、BR-18）：Watch 第一屏改為來源一行（合成資料 · 來源 · 計算時間）、狀態、緊湊範圍儀表、HRV 與量測時間，不顯示分數；細節見 [27](27-ui-range-gauge.md)。UI 測試改以來源識別碼與文字等價驗證。
 - 顯示選擇（2026-12-09 修正）：Watch 比較 iPhone 摘要與本機結果的計算時間，顯示較新者。系統保存的舊 application context 不可遮住較新的本機結果。來源標籤下方顯示計算時間。來源與計算時間（2026-12-10 調整）放在「合成資料 · 示範」下方、狀態標題之前，不需捲動即可看到。
 - 撤回與送出狀態（P3-7、P3-9）：iPhone 離開合成模式時以不含資料的撤回標記更新 application context，Watch 收到後改顯示本機示範。iPhone「今日」在合成模式下顯示最近一次送出示範摘要的時間，或送出失敗；送出代表交給 WatchConnectivity 傳遞，不代表 Watch 已收到。未配對或未安裝 Watch App 時不顯示。
 - 文案（P3-8）：iPhone 與 Watch 的狀態標題共用 `StressPresentation` 的同一組文字；Watch 本機儲存失敗時顯示「目前無法載入示範資料」，不再以「目前無法比較」代替。
