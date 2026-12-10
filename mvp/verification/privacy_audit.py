@@ -41,8 +41,9 @@ def main():
             and "UIBackgroundModes" not in info
             and "requestAuthorization(toShare: [], read: types)" in healthkit
             and all(x in healthkit for x in (
-                ".heartRateVariabilitySDNN", ".heartRate", ".restingHeartRate", "HKSeriesType.heartbeat()"
+                ".heartRateVariabilitySDNN", ".heartRate", ".restingHeartRate", "HKSeriesType.heartbeat()", ".stepCount", ".respiratoryRate", ".oxygenSaturation"
             ))
+            and "steps" not in application.split("public struct Snapshot")[1].split("public protocol SnapshotStore")[0].lower()
             and not re.search(r"\bstore\.(save|delete|add|enableBackgroundDelivery)\b", healthkit)
         )),
         ("No runtime telemetry, network, cloud or export integration found", (

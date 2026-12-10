@@ -13,7 +13,7 @@
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>NSHealthShareUsageDescription</key>
-    <string>StressMonitor 會讀取 HRV、心率、靜息心率與心跳序列，在裝置上提供個人健康量測與趨勢。</string>
+    <string>StressMonitor 會讀取 HRV、心率、靜息心率、心跳序列、今日步數、呼吸率與血氧飽和度，在裝置上提供個人健康量測與趨勢。</string>
     <key>UILaunchScreen</key><dict/>
     <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
 </dict>

@@ -1,13 +1,15 @@
 import Foundation
 
 public enum Metric: String, Codable, CaseIterable, Sendable {
-    case sdnn, heartRate, restingHeartRate, heartbeatSeries
+    case sdnn, heartRate, restingHeartRate, heartbeatSeries, respiratoryRate, oxygenSaturation
 
     public var unit: String {
         switch self {
         case .sdnn: "ms"
         case .heartRate, .restingHeartRate: "bpm"
         case .heartbeatSeries: ""
+        case .respiratoryRate: "br/min"
+        case .oxygenSaturation: "%"
         }
     }
 }
@@ -63,7 +65,9 @@ public struct Sample: Codable, Equatable, Identifiable, Sendable {
     public func isValid(at time: Date) -> Bool {
         guard !id.isEmpty, metric != .heartbeatSeries, unit == metric.unit, let value, value.isFinite,
               hasFiniteTimestamps, time.timeIntervalSinceReferenceDate.isFinite else { return false }
-        return (metric == .sdnn ? value >= 0 : value > 0) && start <= end && end <= observedAt && observedAt <= time
+        // BR-21. A percentage cannot exceed 100; no physiological range is invented here.
+        let inRange = (metric == .sdnn ? value >= 0 : value > 0) && (metric != .oxygenSaturation || value <= 100)
+        return inRange && start <= end && end <= observedAt && observedAt <= time
     }
 }
 

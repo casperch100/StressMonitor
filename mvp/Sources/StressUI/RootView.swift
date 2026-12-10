@@ -166,75 +166,103 @@ public struct StressRootView: View {
         }
     }
 
+    private var sourceLine: some View {
+        SourceLine(mode: model.mode, syncNote: syncNote)
+    }
+
+    private var syncNote: String? {
+        #if os(iOS)
+        model.mode == .synthetic ? watchDemo.syncState.note : nil
+        #else
+        nil
+        #endif
+    }
+
     private var today: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                DataSourceNote(mode: model.mode)
-                #if os(iOS)
-                if model.mode == .synthetic, let note = watchDemo.syncState.note {
-                    Text(note).font(.footnote).foregroundStyle(.secondary)
-                }
-                #endif
+            VStack(alignment: .leading, spacing: 0) {
+                sourceLine
                 if let dashboard = model.dashboard {
                     let current = dashboard.current
-                    Panel {
-                        Text("最近一次量測").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                        Label(current.summary, systemImage: current.summaryIcon)
-                            .font(.title2.weight(.semibold))
-                            .accessibilityAddTraits(.isHeader)
-                        Text(current.reason.explanation)
-                        if let measured = current.measuredAt {
-                            Label("量測時間 \(measured.formatted(date: .abbreviated, time: .shortened))", systemImage: "clock")
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        if current.value != nil || current.baseline != nil || current.measuredAt != nil {
-                            DisclosureGroup("查看數字與比較依據") {
-                                VStack(alignment: .leading, spacing: 10) {
-                                    if let value = current.value {
-                                        Text("心率變異性（HRV · SDNN）")
-                                            .font(.subheadline).foregroundStyle(.secondary)
-                                        Text("\(value.formatted(.number.precision(.fractionLength(0...1)))) 毫秒")
-                                            .font(.title3.weight(.semibold)).monospacedDigit()
-                                    }
-                                    if let baseline = current.baseline { BaselineSummary(baseline: baseline) }
-                                    if current.measuredAt != nil {
-                                        Text("評估時間 \(current.calculatedAt.formatted(date: .abbreviated, time: .shortened))")
-                                            .font(.footnote).foregroundStyle(.secondary)
-                                    }
-                                }
-                                .padding(.top, 8)
+                    let gauge = RangeGaugeModel(current)
+                    // BR-18. One idea per screen: where today sits against your own usual range.
+                    Text(current.summary)
+                        .font(.largeTitle.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.top, 40)
+                    if gauge.isVisible, let value = gauge.value {
+                        RangeGauge(model: gauge).padding(.top, 28)
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(value.formatted(.number.precision(.fractionLength(0...1))))
+                                .font(.title.weight(.regular)).monospacedDigit()
+                            Text("毫秒").font(.subheadline).foregroundStyle(.secondary)
+                            Spacer()
+                            if let measured = current.measuredAt {
+                                Text(DisplayTime.text(measured, now: Date())).font(.subheadline).foregroundStyle(.secondary)
                             }
-                            .font(.subheadline)
                         }
-                        Text("供日常健康觀察。0–100 分數尚未啟用。")
-                            .font(.footnote).foregroundStyle(.secondary)
+                        .accessibilityElement(children: .combine)
+                        .padding(.top, 8)
+                    } else if let measured = current.measuredAt {
+                        Text("量測時間 \(DisplayTime.text(measured, now: Date()))")
+                            .font(.subheadline).foregroundStyle(.secondary).padding(.top, 16)
+                    }
+                    // BR-09. Every assessment keeps one understandable reason.
+                    Text(current.reason.explanation)
+                        .font(.subheadline).foregroundStyle(.secondary).padding(.top, 16)
+                    if current.baseline != nil || (!gauge.isVisible && current.value != nil) {
+                        DisclosureGroup("查看比較依據") {
+                            VStack(alignment: .leading, spacing: 10) {
+                                if !gauge.isVisible, let value = current.value {
+                                    Text("心率變異性（HRV · SDNN）")
+                                        .font(.subheadline).foregroundStyle(.secondary)
+                                    Text("\(value.formatted(.number.precision(.fractionLength(0...1)))) 毫秒")
+                                        .font(.title3.weight(.semibold)).monospacedDigit()
+                                }
+                                if let baseline = current.baseline { BaselineSummary(baseline: baseline) }
+                                if current.measuredAt != nil {
+                                    Text("評估時間 \(DisplayTime.text(current.calculatedAt, now: Date()))")
+                                        .font(.footnote).foregroundStyle(.secondary)
+                                }
+                            }
+                            .padding(.top, 8)
+                        }
+                        .font(.subheadline)
+                        .padding(.top, 12)
                     }
                     if dashboard.paused || current.status == .noVisibleSamples || current.status == .sourceUnavailable ||
                         dashboard.storageFailed || current.status == .unavailable {
                         Button { tab = .settings } label: { Label("查看資料設定", systemImage: "gearshape") }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(.bordered).padding(.top, 16)
                     }
-                    Panel {
-                        Text("心率量測").font(.headline)
+                    Divider().padding(.top, 36)
+                    HStack(alignment: .top, spacing: 16) {
                         SampleLine("心率", sample: dashboard.paused ? nil : dashboard.heartRate)
-                        Divider()
                         SampleLine("靜息心率", sample: dashboard.paused ? nil : dashboard.restingHeartRate)
                     }
-                    Panel {
-                        Text("今天的 HRV 變化").font(.headline)
-                        TrendChart(days: Array(dashboard.days.suffix(1)), compact: true)
-                        Button("查看近 7 天") { tab = .trends }
-                            .font(.subheadline)
+                    .padding(.top, 20)
+                    // BR-21. Respiration and blood oxygen: a value, a unit and a time, never a judgement.
+                    if !dashboard.paused {
+                        HStack(alignment: .top, spacing: 16) {
+                            VitalLine("呼吸率", kind: .respiratoryRate, sample: dashboard.respiratoryRate)
+                            VitalLine("血氧飽和度", kind: .oxygenSaturation, sample: dashboard.oxygenSaturation)
+                        }
+                        .padding(.top, 20)
+                        stepsRow(dashboard.steps).padding(.top, 20)
                     }
+                    Button("查看近 7 天") { tab = .trends }
+                        .font(.body).padding(.top, 32)
                 } else {
-                    if model.busy { ProgressView("載入資料") }
-                    else { Text("目前無法開啟本機資料。").foregroundStyle(.secondary) }
+                    if model.busy { ProgressView("載入資料").padding(.top, 40) }
+                    else { Text("目前無法開啟本機資料。").foregroundStyle(.secondary).padding(.top, 40) }
                 }
             }
-            .frame(maxWidth: 640)
-            .padding()
+            .frame(maxWidth: 640, alignment: .leading)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 24)
             .frame(maxWidth: .infinity)
         }
+        .background(Paper())
         .refreshable { await model.refresh() }
         .toolbar {
             ToolbarItem {
@@ -246,57 +274,98 @@ public struct StressRootView: View {
         }
     }
 
+    /// BR-20. A count and a time, or a neutral line; never a goal, progress or a zero for "no data".
+    private func stepsRow(_ reading: StepsReading) -> some View {
+        var count: Int?
+        var asOf: Date?
+        if case .count(let value, let at) = reading { count = value; asOf = at }
+        let text = StepsDisplay.text(count: count, asOf: asOf, now: Date())
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("今日步數").font(.footnote).foregroundStyle(.secondary)
+            Text(text.value).font(count == nil ? .subheadline : .title3).monospacedDigit()
+                .foregroundStyle(count == nil ? Color.secondary : Color.primary)
+            if let detail = text.detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("todaySteps")
+    }
+
     private var trendPage: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                DataSourceNote(mode: model.mode)
+            VStack(alignment: .leading, spacing: 0) {
+                SourceLine(mode: model.mode, syncNote: nil)
                 if let dashboard = model.dashboard {
-                    if dashboard.storageFailed { Label("目前無法存取本機資料", systemImage: "exclamationmark.circle") }
-                    Panel {
-                        Text("近 7 天的 HRV 變化").font(.headline)
-                        Text("包含今天。沒有可用量測的日期會在圖表下方標示。")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                        TrendChart(days: dashboard.days, compact: false)
-                    }
-                    Panel {
-                        Text("量測紀錄").font(.headline)
-                        if dashboard.history.isEmpty {
-                            Text("這段期間還沒有量測紀錄。").foregroundStyle(.secondary)
-                        } else {
-                            LazyVStack(alignment: .leading, spacing: 12) {
-                                ForEach(dashboard.history) { item in
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(item.summary).font(.subheadline.weight(.semibold))
-                                        Text(item.measuredAt?.formatted(date: .abbreviated, time: .shortened) ?? "量測時間不可用")
-                                            .font(.subheadline).foregroundStyle(.secondary)
-                                        DisclosureGroup("查看量測細節") {
-                                            VStack(alignment: .leading, spacing: 6) {
-                                                Text(item.reason.explanation)
-                                                if let value = item.value {
-                                                    Text("HRV \(value.formatted(.number.precision(.fractionLength(0...1)))) 毫秒")
-                                                }
-                                                if let baseline = item.baseline { BaselineSummary(baseline: baseline) }
-                                                Text("評估時間 \(item.calculatedAt.formatted(date: .abbreviated, time: .shortened))")
-                                                Text("評估版本 \(item.specVersion)")
+                    let gauge = RangeGaugeModel(dashboard.current)
+                    let band = gauge.hasBand ? gauge.lower.flatMap { lower in gauge.upper.map { (lower: lower, upper: $0, median: gauge.median) } } : nil
+                    if dashboard.storageFailed { Label("目前無法存取本機資料", systemImage: "exclamationmark.circle").padding(.top, 16) }
+                    Text("近 7 天").font(.largeTitle.weight(.semibold)).padding(.top, 32)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(band == nil ? "每個點是一筆 HRV 量測，單位是毫秒。" : "每個點是一筆量測，淡色帶是你平常的範圍。")
+                        .font(.subheadline).foregroundStyle(.secondary).padding(.top, 8)
+                    TrendChart(days: dashboard.days, band: band).padding(.top, 24)
+                    Divider().padding(.top, 28)
+                    Text("量測紀錄").font(.headline).padding(.top, 20)
+                    if dashboard.history.isEmpty {
+                        Text("這段期間還沒有量測紀錄。").foregroundStyle(.secondary).padding(.top, 12)
+                    } else {
+                        LazyVStack(alignment: .leading, spacing: 12) {
+                            ForEach(dashboard.history) { item in
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(item.summary).font(.subheadline.weight(.semibold))
+                                    Text(item.measuredAt.map { DisplayTime.text($0, now: Date()) } ?? String(localized: "量測時間不可用"))
+                                        .font(.subheadline).foregroundStyle(.secondary)
+                                    DisclosureGroup("查看量測細節") {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            Text(item.reason.explanation)
+                                            if let value = item.value {
+                                                Text("HRV \(value.formatted(.number.precision(.fractionLength(0...1)))) 毫秒")
                                             }
-                                            .font(.footnote)
-                                            .padding(.top, 6)
+                                            if let baseline = item.baseline { BaselineSummary(baseline: baseline) }
+                                            Text("評估時間 \(item.calculatedAt.formatted(date: .abbreviated, time: .shortened))")
+                                            Text("評估版本 \(item.specVersion)")
                                         }
-                                        .font(.subheadline)
+                                        .font(.footnote)
+                                        .padding(.top, 6)
                                     }
-                                    Divider()
+                                    .font(.subheadline)
                                 }
+                                Divider()
                             }
                         }
+                        .padding(.top, 12)
                     }
                 } else {
-                    if model.busy { ProgressView("載入資料") }
-                    else { Text("目前無法開啟本機資料。") }
+                    if model.busy { ProgressView("載入資料").padding(.top, 40) }
+                    else { Text("目前無法開啟本機資料。").padding(.top, 40) }
                 }
             }
-            .frame(maxWidth: 640).padding().frame(maxWidth: .infinity)
+            .frame(maxWidth: 640, alignment: .leading)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 24)
+            .frame(maxWidth: .infinity)
         }
+        .background(Paper())
         .refreshable { await model.refresh() }
+    }
+}
+
+/// Today and Trends: one quiet line that keeps the data source and the Watch hand-off visible (BR-14, BR-16).
+private struct SourceLine: View {
+    let mode: AppModel.Mode
+    let syncNote: String?
+
+    var body: some View {
+        switch mode {
+        case .synthetic:
+            Text(syncNote.map { "示範資料 · \($0)" } ?? "示範資料")
+                .font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier("sourceLine")
+        case .appleHealth:
+            Text("資料來源：Apple 健康")
+                .font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier("sourceLine")
+        }
     }
 }
 
@@ -320,33 +389,54 @@ private struct DataSourceNote: View {
     }
 }
 
-private struct Panel<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) { content }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20))
-    }
-}
-
 private struct SampleLine: View {
     let title: LocalizedStringKey
     let sample: Sample?
     init(_ title: LocalizedStringKey, sample: Sample?) { self.title = title; self.sample = sample }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.subheadline.weight(.semibold))
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.footnote).foregroundStyle(.secondary)
             if let sample, let value = sample.value {
-                Text("\(value.formatted(.number.precision(.fractionLength(0...1)))) 下／分鐘")
-                Text(sample.end.formatted(date: .abbreviated, time: .shortened))
-                    .font(.footnote).foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(value.formatted(.number.precision(.fractionLength(0...1)))).font(.title3).monospacedDigit()
+                    Text("下／分").font(.footnote).foregroundStyle(.secondary)
+                }
+                Text(DisplayTime.text(sample.end, now: Date())).font(.footnote).foregroundStyle(.secondary)
             } else {
                 Text("目前沒有可顯示的量測").font(.subheadline).foregroundStyle(.secondary)
             }
-        }.accessibilityElement(children: .combine)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// BR-21. Same shape as the heart rate line, without colour, icon or label of any kind beyond the value.
+private struct VitalLine: View {
+    let title: LocalizedStringKey
+    let kind: VitalsDisplay.Kind
+    let sample: Sample?
+    init(_ title: LocalizedStringKey, kind: VitalsDisplay.Kind, sample: Sample?) {
+        self.title = title
+        self.kind = kind
+        self.sample = sample
+    }
+
+    var body: some View {
+        let text = VitalsDisplay.text(kind, value: sample?.value, at: sample?.end, now: Date())
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.footnote).foregroundStyle(.secondary)
+            if sample != nil {
+                Text(text.value).font(.title3).monospacedDigit()
+                if let detail = text.detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
+            } else {
+                Text(text.value).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(kind == .respiratoryRate ? "todayRespiration" : "todayOxygen")
     }
 }
 
@@ -367,47 +457,80 @@ private struct BaselineSummary: View {
 
 private struct TrendChart: View {
     let days: [TrendDay]
-    let compact: Bool
-    @ScaledMetric(relativeTo: .body) private var height = 165
+    let band: (lower: Double, upper: Double, median: Double?)?
+    @Environment(\.colorScheme) private var scheme
+    @ScaledMetric(relativeTo: .body) private var height = 220
+
+    private var palette: Palette { scheme == .dark ? .dark : .light }
 
     private struct Point: Identifiable {
         let id: String
         let date: Date
         let value: Double
         let series: String
+        let isOpenDay: Bool
     }
 
     private var points: [Point] {
         var profiles: [Profile?] = []
-        return days.flatMap(\.samples).compactMap { item in
-            guard let value = item.value else { return nil }
-            if !profiles.contains(item.profile) { profiles.append(item.profile) }
-            let index = profiles.firstIndex(of: item.profile) ?? 0
-            return Point(id: item.id, date: item.end, value: value, series: String(localized: "量測分組 \(index + 1)"))
+        return days.flatMap { day in
+            day.samples.compactMap { item -> Point? in
+                guard let value = item.value else { return nil }
+                if !profiles.contains(item.profile) { profiles.append(item.profile) }
+                let index = profiles.firstIndex(of: item.profile) ?? 0
+                return Point(id: item.id, date: item.end, value: value,
+                             series: String(localized: "量測分組 \(index + 1)"), isOpenDay: day.isOpen)
+            }
         }
+    }
+
+    private func yDomain(_ points: [Point]) -> ClosedRange<Double> {
+        let values = points.map(\.value) + (band.map { [$0.lower, $0.upper] } ?? [])
+        guard let low = values.min(), let high = values.max() else { return 0...1 }
+        return (low - 5)...(high + 5)
     }
 
     var body: some View {
         let points = points
         if let first = days.first, let last = days.last, !points.isEmpty {
-            Text("每個點是一筆 HRV 量測，單位是毫秒。")
-                .font(.subheadline).foregroundStyle(.secondary)
-            Chart(points) { point in
-                PointMark(x: .value("測量時間", point.date), y: .value("HRV（ms）", point.value))
-                    .foregroundStyle(by: .value("量測分組", point.series))
-                    .symbol(by: .value("量測分組", point.series))
+            // BR-12, BR-19. Every measurement is a point, never joined; today's open day is hollow.
+            Chart {
+                if let band {
+                    RectangleMark(xStart: .value("起", first.date), xEnd: .value("迄", last.end),
+                                  yStart: .value("平常下限", band.lower), yEnd: .value("平常上限", band.upper))
+                        .foregroundStyle(palette.band)
+                    if let median = band.median {
+                        RuleMark(y: .value("中位數", median))
+                            .lineStyle(StrokeStyle(lineWidth: 0.75, dash: [2, 3]))
+                            .foregroundStyle(palette.secondary.opacity(0.6))
+                    }
+                }
+                ForEach(points) { point in
+                    if point.isOpenDay {
+                        PointMark(x: .value("測量時間", point.date), y: .value("HRV（ms）", point.value))
+                            .symbol(.circle.strokeBorder(lineWidth: 1.5))
+                            .foregroundStyle(palette.ink)
+                    } else {
+                        PointMark(x: .value("測量時間", point.date), y: .value("HRV（ms）", point.value))
+                            .foregroundStyle(palette.ink)
+                            .symbol(by: .value("量測分組", point.series))
+                    }
+                }
             }
             .chartXScale(domain: first.date...last.end)
+            .chartYScale(domain: yDomain(points))
             .chartXAxis {
-                if compact {
-                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                        AxisGridLine()
-                        AxisValueLabel(format: .dateTime.hour())
-                    }
+                AxisMarks(values: .stride(by: .day)) { _ in
+                    AxisValueLabel(format: .dateTime.month(.defaultDigits).day())
+                }
+            }
+            .chartYAxis {
+                if let band {
+                    AxisMarks(values: [band.lower, band.upper]) { _ in AxisValueLabel() }
                 } else {
-                    AxisMarks(values: .stride(by: .day)) { _ in
+                    AxisMarks(values: .automatic(desiredCount: 3)) { _ in
                         AxisGridLine()
-                        AxisValueLabel(format: .dateTime.month(.defaultDigits).day())
+                        AxisValueLabel()
                     }
                 }
             }
@@ -545,6 +668,8 @@ private extension Metric {
         case .heartRate: "心率"
         case .restingHeartRate: "靜息心率"
         case .heartbeatSeries: "連續心跳紀錄"
+        case .respiratoryRate: "呼吸率"
+        case .oxygenSaturation: "血氧飽和度"
         }
     }
 }
@@ -579,10 +704,10 @@ private extension Assessment {
 #if os(iOS)
 private extension WatchDemoSyncState {
     // P3-9. Shown only when there is something to act on; an unpaired iPhone stays quiet.
-    var note: LocalizedStringKey? {
+    var note: String? {
         switch self {
-        case .queued(let date): "已送出示範摘要給 Apple Watch · \(date.formatted(date: .omitted, time: .shortened))"
-        case .failed: "無法送出示範摘要給 Apple Watch，下次更新時會重試。"
+        case .queued: String(localized: "已送出給 Apple Watch")
+        case .failed: String(localized: "無法送出給 Apple Watch，下次更新時會重試")
         case .idle, .unavailable: nil
         }
     }

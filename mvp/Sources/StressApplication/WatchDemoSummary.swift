@@ -15,6 +15,11 @@ public struct WatchDemoSummary: Codable, Equatable, Sendable {
     public let upper: Double?
     public let measuredAt: Date?
     public let calculatedAt: Date
+    /// BR-20. Today's synthetic step count, when the synthetic source has one. Never from real health data.
+    public let steps: Int?
+    /// RQ-039. The synthetic heart rate and its own measurement time. Never from real health data.
+    public let heartRate: Int?
+    public let heartRateMeasuredAt: Date?
 
     /// P2-5. Requires both a synthetic provider and the synthetic policy. The policy alone does not prove
     /// the data source, so real health data analysed with the synthetic policy is still refused.
@@ -30,6 +35,9 @@ public struct WatchDemoSummary: Codable, Equatable, Sendable {
         upper = assessment.baseline?.upper
         measuredAt = assessment.measuredAt
         calculatedAt = assessment.calculatedAt
+        if case .count(let count, _) = dashboard.steps { steps = count } else { steps = nil }
+        heartRate = dashboard.heartRate?.value.map { Int($0.rounded()) }
+        heartRateMeasuredAt = dashboard.heartRate?.end
     }
 
     /// BR-07, BR-08. Freshness follows the measurement time at display time, not the sender's calculation.

@@ -2,6 +2,7 @@ import Foundation
 import StressApplication
 import StressDomain
 import StressInfrastructure
+import StressPresentation
 
 private struct Failure: Error, CustomStringConvertible {
     let description: String
@@ -28,6 +29,34 @@ private struct ScriptedProvider: HealthDataProvider {
     let batches: [Metric: Batch]
     func authorize() async -> Access { .completed }
     func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch] { batches }
+}
+
+/// Counts step queries and answers with a fixed reading, behind the synthetic samples.
+private final class CountingProvider: HealthDataProvider, @unchecked Sendable {
+    let base = MockHealthDataProvider(calendar: utc())
+    let reading: StepsReading
+    private let lock = NSLock()
+    private var calls = 0
+    var stepCalls: Int { lock.withLock { calls } }
+    init(reading: StepsReading) { self.reading = reading }
+    func authorize() async -> Access { .completed }
+    func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch] {
+        await base.read(since: since, asOf: asOf, cursors: cursors)
+    }
+    func dailySteps(dayStart: Date, asOf: Date) async -> StepsReading {
+        lock.withLock { calls += 1 }
+        return reading
+    }
+}
+
+private final class MovableClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var time: Date
+    init(_ time: Date) { self.time = time }
+    var now: Date {
+        get { lock.withLock { time } }
+        set { lock.withLock { time = newValue } }
+    }
 }
 
 /// Synthetic samples behind a provider that does not declare provenance, as a real source would.
@@ -135,8 +164,9 @@ private func watchDemoPayload(_ disk: LocalStore) async throws {
                 "Watch preserves the synthetic measurement and comparison")
     let encoded = try JSONEncoder().encode(summary)
     try require(WatchDemoSummary.decode(encoded) == summary, "Watch payload round trip")
+    try require(summary.heartRate == 68 && summary.heartRateMeasuredAt == dashboard.heartRate?.end, "Watch carries the synthetic heart rate and its own time")
     var fields = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] ?? [:]
-    let allowed: Set<String> = ["schema", "status", "direction", "hrv", "lower", "upper", "measuredAt", "calculatedAt"]
+    let allowed: Set<String> = ["schema", "status", "direction", "hrv", "lower", "upper", "measuredAt", "calculatedAt", "steps", "heartRate", "heartRateMeasuredAt"]
     try require(Set(fields.keys) == allowed, "Watch payload includes only the display fields")
     fields["schema"] = 2
     let unsupported = try JSONSerialization.data(withJSONObject: fields)
@@ -169,6 +199,241 @@ private func watchDemoPayload(_ disk: LocalStore) async throws {
     try require(WatchDemoContext.summary(older).applied(to: summary) == summary, "older summary keeps the newer one")
     try require(WatchDemoContext.summary(newer).applied(to: summary) == newer, "newer summary replaces the older one")
     try require(WatchDemoContext.summary(summary).applied(to: nil) == summary, "summary after retraction is shown again")
+}
+
+/// TC-010-G / DC-10. The range gauge is a position on the person's own range, never a score.
+private func rangeGauge(_ disk: LocalStore) async throws {
+    func model(_ status: Status, _ direction: Direction? = nil, value: Double? = 43,
+               lower: Double? = 37, upper: Double? = 51, median: Double? = 44) -> RangeGaugeModel {
+        RangeGaugeModel(status: status, direction: direction, value: value, lower: lower, upper: upper, median: median)
+    }
+    func near(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 1e-9 }
+
+    // Within: the visible span follows the value and the range, with 0.75 x the range as padding.
+    let within = model(.ready, .within)
+    try require(within.mode == .within && within.isVisible && within.hasBand, "within shows the band")
+    try require(near(within.domain.lowerBound, 26.5) && near(within.domain.upperBound, 61.5), "within domain")
+    try require(near(within.position(43), (43 - 26.5) / 35), "within position")
+    try require(within.position(37) < within.position(43) && within.position(43) < within.position(51), "band brackets the value")
+
+    // Above and below stretch the span so the value stays on the scale.
+    let above = model(.ready, .above, value: 58)
+    try require(above.mode == .above && near(above.domain.upperBound, 68.5), "above domain")
+    try require(above.position(58) > above.position(51), "above sits beyond the band")
+    let below = model(.ready, .below, value: 30)
+    try require(below.mode == .below && near(below.domain.lowerBound, 19.5), "below domain")
+    try require(below.position(30) < below.position(37), "below sits before the band")
+
+    // Boundaries: a value on the edge of the range keeps the band whole and visible.
+    let edge = model(.ready, .within, value: 37)
+    try require(edge.mode == .within && edge.position(37) > 0, "value on the lower edge")
+    let narrow = model(.ready, .within, value: 44.5, lower: 44, upper: 45, median: 44.5)
+    try require(near(narrow.domain.lowerBound, 40) && near(narrow.domain.upperBound, 49), "padding is at least 4 ms")
+
+    // No range to compare with: marker only, plus or minus 15 ms.
+    for status in [Status.buildingBaseline, .policyUnavailable] {
+        let m = model(status, nil, lower: nil, upper: nil, median: nil)
+        try require(m.mode == .noBaseline && m.isVisible && !m.hasBand, "\(status) has no band")
+        try require(near(m.domain.lowerBound, 28) && near(m.domain.upperBound, 58), "\(status) domain")
+    }
+    try require(!model(.ready, .within, lower: 51, upper: 37).hasBand, "an inverted range is not drawn")
+
+    // Stale keeps the range when it has one and is never presented as current.
+    try require(model(.stale).mode == .stale && model(.stale).hasBand, "stale with a range")
+    try require(model(.stale, lower: nil, upper: nil, median: nil).mode == .stale &&
+                !model(.stale, lower: nil, upper: nil, median: nil).hasBand, "stale without a range")
+
+    // Hidden: states that must not draw a gauge, and ready without a value or direction.
+    for status in [Status.paused, .sourceUnavailable, .unavailable, .noVisibleSamples, .invalidData, .contextExcluded] {
+        try require(model(status).mode == .hidden && !model(status).isVisible, "\(status) is hidden")
+    }
+    try require(model(.ready, .within, value: nil).mode == .hidden, "ready without a value is hidden")
+    try require(model(.ready, nil).mode == .hidden, "ready without a direction is hidden")
+
+    // Position never leaves the scale.
+    try require(within.position(10_000) == 1 && within.position(-10_000) == 0, "position is clamped")
+
+    // Text equivalent: value, unit and range, no score or percentage.
+    try require(within.spoken == "HRV 43 毫秒，平常範圍 37 到 51 毫秒", "spoken with a range")
+    try require(model(.buildingBaseline, nil, lower: nil, upper: nil, median: nil).spoken == "HRV 43 毫秒，還沒有可比較的平常範圍", "spoken without a range")
+    try require(model(.paused).spoken.isEmpty, "hidden has no text")
+    for text in [within.spoken, above.spoken, below.spoken] {
+        try require(!text.contains("分數") && !text.contains("%") && !text.contains("分"), "no score wording")
+    }
+
+    // The same rules through a real assessment from the synthetic service.
+    let dashboard = await service(MockHealthDataProvider(calendar: utc()), disk).refresh()
+    let fromAssessment = RangeGaugeModel(dashboard.current)
+    try require(fromAssessment.isVisible && fromAssessment.value == dashboard.current.value, "gauge from an assessment")
+    try require(fromAssessment.lower == dashboard.current.baseline?.lower && fromAssessment.upper == dashboard.current.baseline?.upper, "gauge range comes from the baseline")
+}
+
+/// BR-19. Short times for the screens.
+private func displayTime(_ disk: LocalStore) async throws {
+    let calendar = utc()
+    let locale = Locale(identifier: "zh_Hant_TW")
+    let reference = now
+    let time = reference.addingTimeInterval(-1_200)
+    let sameDay = DisplayTime.text(time, now: reference, calendar: calendar, locale: locale)
+    try require(sameDay.hasPrefix("今天 "), "today is named")
+    try require(!sameDay.contains("2026"), "no year for today")
+    let earlier = DisplayTime.text(reference.addingTimeInterval(-86_400 * 2), now: reference, calendar: calendar, locale: locale)
+    try require(!earlier.hasPrefix("今天") && earlier.contains("/") && !earlier.contains("2026"), "earlier day shows month and day")
+    let lastYear = DisplayTime.text(reference.addingTimeInterval(-86_400 * 400), now: reference, calendar: calendar, locale: locale)
+    try require(lastYear.contains("2025"), "another year shows the year")
+}
+
+/// TC-036 / DC-11 / BR-20. Today's steps are background information, never an input to the assessment.
+private func dailySteps(_ disk: LocalStore) async throws {
+    func store(_ name: String) -> LocalStore { LocalStore(directory: disk.directory.appendingPathComponent(name)) }
+
+    // The synthetic source gives a fixed, repeatable count for the day so far (12:50 UTC of 9,600 steps a day).
+    let dashboard = await service(MockHealthDataProvider(calendar: utc()), store("steps-mock")).refresh()
+    try require(dashboard.steps == .count(5_130, asOf: now), "synthetic steps for the day so far")
+
+    // Missing and failing scenarios stay empty. A provider that does not declare steps is empty too.
+    for scenario in [MockHealthDataProvider.Scenario.missing, .queryError] {
+        let empty = await service(MockHealthDataProvider(scenario: scenario, calendar: utc()), store("steps-\(scenario)")).refresh()
+        try require(empty.steps == .none, "\(scenario) has no steps")
+    }
+    let labelled = await service(HealthLabelledProvider(), store("steps-health")).refresh()
+    try require(labelled.steps == .none, "a provider without steps reports none")
+
+    // Steps do not touch the assessment: same evidence, same status, same score.
+    try require(labelled.current.hasSameEvidence(as: dashboard.current), "assessment ignores steps")
+    try require(labelled.current.score == dashboard.current.score, "score stays closed")
+
+    // Pause stops the query and hides the count; clear leaves nothing behind.
+    let counting = CountingProvider(reading: .count(1_200, asOf: now))
+    let app = service(counting, store("steps-pause"))
+    let live = await app.refresh()
+    try require(live.steps == .count(1_200, asOf: now) && counting.stepCalls == 1, "steps are read on refresh")
+    let paused = await app.setPaused(true)
+    try require(paused.steps == .none, "paused hides steps")
+    _ = await app.refresh()
+    try require(counting.stepCalls == 1, "a paused app does not query steps")
+    let cleared = await app.clear()
+    try require(cleared.steps == .none, "clear leaves no steps")
+
+    // Zero is a real statistic, a negative number is not.
+    let zero = await service(CountingProvider(reading: .count(0, asOf: now)), store("steps-zero")).refresh()
+    try require(zero.steps == .count(0, asOf: now), "a zero statistic is kept")
+    let negative = await service(CountingProvider(reading: .count(-5, asOf: now)), store("steps-negative")).refresh()
+    try require(negative.steps == .none, "a negative count is refused")
+
+    // Yesterday's count is never shown today.
+    let clock = MovableClock(now)
+    let moving = MVPService(provider: CountingProvider(reading: .count(4_000, asOf: now)), store: store("steps-clock"),
+                            policy: .synthetic, clock: { clock.now }, calendar: { utc() })
+    try require(await moving.refresh().steps == .count(4_000, asOf: now), "steps on the day of the query")
+    clock.now = now.addingTimeInterval(86_400)
+    try require(await moving.dashboard().steps == .none, "the next day starts empty")
+}
+
+/// The synthetic source without respiration and oxygen, to show that they never reach the assessment.
+private struct WithoutRespirationAndOxygen: HealthDataProvider {
+    let base = MockHealthDataProvider(calendar: utc())
+    var provenance: DataProvenance { .health }
+    func authorize() async -> Access { .completed }
+    func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch] {
+        var batches = await base.read(since: since, asOf: asOf, cursors: cursors)
+        batches[.respiratoryRate] = nil
+        batches[.oxygenSaturation] = nil
+        return batches
+    }
+}
+
+/// TC-037, TC-038 / BR-21. Respiration and blood oxygen: latest sample, own time, no judgement, zero weight.
+private func vitals(_ disk: LocalStore) async throws {
+    func store(_ name: String) -> LocalStore { LocalStore(directory: disk.directory.appendingPathComponent(name)) }
+    let recent = now.addingTimeInterval(-3_600)
+
+    // The synthetic source has both, each with its own time.
+    let full = await service(MockHealthDataProvider(calendar: utc()), store("vitals-mock")).refresh()
+    try require(full.respiratoryRate?.value == 15 && full.respiratoryRate?.unit == "br/min", "synthetic respiration")
+    try require(full.oxygenSaturation?.value == 97 && full.oxygenSaturation?.unit == "%", "synthetic blood oxygen")
+    try require(full.respiratoryRate?.end != full.oxygenSaturation?.end && full.oxygenSaturation?.end != full.heartRate?.end, "each keeps its own time")
+
+    // Zero weight: the assessment, its status and the closed score are identical without them.
+    let without = await service(WithoutRespirationAndOxygen(), store("vitals-without")).refresh()
+    try require(without.respiratoryRate == nil && without.oxygenSaturation == nil, "absent stays absent")
+    try require(without.current.hasSameEvidence(as: full.current) && without.current.status == full.current.status, "assessment ignores them")
+    try require(without.current.score == full.current.score, "score stays closed")
+
+    // Values that cannot be a measurement are not shown. 100 is the definitional upper bound of a percentage.
+    func oxygen(_ value: Double) async -> Sample? {
+        let sample = makeSample("o2", .oxygenSaturation, value: value, end: recent)
+        let batches: [Metric: Batch] = [.oxygenSaturation: Batch(.observed, samples: [sample], latestID: sample.id)]
+        return await service(ScriptedProvider(batches: batches), store("vitals-o2-\(value)")).refresh().oxygenSaturation
+    }
+    let ninetySeven = await oxygen(97)
+    let hundred = await oxygen(100)
+    try require(ninetySeven?.value == 97 && hundred?.value == 100, "valid percentages are shown")
+    for bad in [100.0001, 101, 0, -3, Double.nan] {
+        try require(await oxygen(bad) == nil, "\(bad) is not shown")
+    }
+    func breaths(_ value: Double) async -> Sample? {
+        let sample = makeSample("rr", .respiratoryRate, value: value, end: recent)
+        let batches: [Metric: Batch] = [.respiratoryRate: Batch(.observed, samples: [sample], latestID: sample.id)]
+        return await service(ScriptedProvider(batches: batches), store("vitals-rr-\(value)")).refresh().respiratoryRate
+    }
+    try require(await breaths(16)?.value == 16, "a valid rate is shown")
+    for bad in [0.0, -1, Double.infinity] { try require(await breaths(bad) == nil, "\(bad) is not shown") }
+
+    // Only the latest sample is kept.
+    let older = makeSample("rr-old", .respiratoryRate, value: 14, end: recent.addingTimeInterval(-7_200))
+    let newer = makeSample("rr-new", .respiratoryRate, value: 17, end: recent)
+    let two: [Metric: Batch] = [.respiratoryRate: Batch(.observed, samples: [older, newer], latestID: newer.id)]
+    let latest = await service(ScriptedProvider(batches: two), store("vitals-latest")).refresh()
+    try require(latest.respiratoryRate?.id == "rr-new" && latest.respiratoryRate?.value == 17, "the latest sample wins")
+
+    // Paused hides them; missing and failing sources stay empty.
+    let app = service(MockHealthDataProvider(calendar: utc()), store("vitals-pause"))
+    _ = await app.refresh()
+    let paused = await app.setPaused(true)
+    try require(paused.respiratoryRate == nil && paused.oxygenSaturation == nil, "paused hides them")
+    for scenario in [MockHealthDataProvider.Scenario.missing, .queryError] {
+        let empty = await service(MockHealthDataProvider(scenario: scenario, calendar: utc()), store("vitals-\(scenario)")).refresh()
+        try require(empty.respiratoryRate == nil && empty.oxygenSaturation == nil, "\(scenario) has neither")
+    }
+}
+
+/// TC-037, TC-038. Value, unit and time; never a judgement.
+private func vitalsDisplay(_ disk: LocalStore) async throws {
+    let calendar = utc()
+    let locale = Locale(identifier: "zh_Hant_TW")
+    let rate = VitalsDisplay.text(.respiratoryRate, value: 16, at: now, now: now, calendar: calendar, locale: locale)
+    try require(rate.value == "16 次／分" && rate.detail?.hasPrefix("今天") == true, "respiration with unit and time")
+    let oxygen = VitalsDisplay.text(.oxygenSaturation, value: 97, at: now, now: now, calendar: calendar, locale: locale)
+    try require(oxygen.value == "97 %" && oxygen.detail?.hasPrefix("今天") == true, "blood oxygen with unit and time")
+    let older = VitalsDisplay.text(.oxygenSaturation, value: 96.5, at: now.addingTimeInterval(-86_400 * 2), now: now, calendar: calendar, locale: locale)
+    try require(older.value == "96.5 %" && older.detail?.hasPrefix("今天") == false, "an older reading shows its date")
+    let none1 = VitalsDisplay.text(.respiratoryRate, value: nil, at: nil, now: now, calendar: calendar, locale: locale)
+    let none2 = VitalsDisplay.text(.oxygenSaturation, value: nil, at: nil, now: now, calendar: calendar, locale: locale)
+    try require(none1.value == "目前沒有可顯示的呼吸率" && none1.detail == nil, "respiration missing is neutral")
+    try require(none2.value == "目前沒有可顯示的血氧" && none2.detail == nil, "blood oxygen missing is neutral")
+    let words = ["正常", "偏低", "偏高", "異常", "警示", "風險", "缺氧", "過快", "過慢", "不足", "建議", "就醫"]
+    for text in [rate.value, rate.detail ?? "", oxygen.value, oxygen.detail ?? "", older.value, none1.value, none2.value] {
+        for word in words { try require(!text.contains(word), "no judgement wording: \(word)") }
+    }
+}
+
+/// TC-036. Wording stays neutral: a count and a time, no goal, no progress, no judgement.
+private func stepsDisplay(_ disk: LocalStore) async throws {
+    let calendar = utc()
+    let locale = Locale(identifier: "zh_Hant_TW")
+    let shown = StepsDisplay.text(count: 3_450, asOf: now, now: now, calendar: calendar, locale: locale)
+    try require(shown.value == "3,450 步", "count with a thousands separator")
+    try require(shown.detail?.hasPrefix("截至 今天") == true, "as-of time names today")
+    let empty = StepsDisplay.text(count: nil, asOf: nil, now: now, calendar: calendar, locale: locale)
+    try require(empty.value == "目前沒有可顯示的步數" && empty.detail == nil, "empty is neutral and never 0")
+    let zero = StepsDisplay.text(count: 0, asOf: now, now: now, calendar: calendar, locale: locale)
+    try require(zero.value == "0 步", "a real zero is shown")
+    for text in [shown.value, shown.detail ?? "", empty.value, zero.value] {
+        for word in ["目標", "達成", "%", "燃燒", "活躍", "不足", "加油"] {
+            try require(!text.contains(word), "no judgement wording: \(word)")
+        }
+    }
 }
 
 private func shifted(_ summary: WatchDemoSummary, calculatedBy seconds: TimeInterval) throws -> WatchDemoSummary {
@@ -402,6 +667,12 @@ private func malformedBatchIsolation(_ disk: LocalStore) async throws {
 private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("Mock flow, persisted history, and closed score", offlineFlow),
     ("TC-026-D synthetic companion payload", watchDemoPayload),
+    ("TC-010-G range gauge", rangeGauge),
+    ("TC-019-G display time", displayTime),
+    ("TC-036 daily steps", dailySteps),
+    ("TC-037/038 respiration and blood oxygen", vitals),
+    ("TC-037/038 vitals display", vitalsDisplay),
+    ("TC-036 steps display", stepsDisplay),
     ("Missing, stale, malformed, active and failed health queries", abnormalPaths),
     ("Baseline isolation and seven local calendar days", baselinesAndCalendar),
     ("Per-signal retry with tombstone and historical withdrawal", partialSyncAndDeletion),

@@ -59,7 +59,7 @@ Mermaid 為簡化視圖，只展示部分邊。關聯名稱、端點、Access �
 | AP01 | ApplicationComponent | StressMonitor iPhone App | 執行 iPhone 服務的應用元件 | 提供本機使用體驗與裝配依賴 | REL013、REL015、REL017、REL019、REL021、REL023、REL025、REL027、REL029、REL031、REL049、REL051、REL053、REL055、REL057、REL059、REL061、REL063、REL065 |
 | AF01 | ApplicationFunction | 授權協調行為 | 協調系統授權與結果摘要 | 提供唯讀授權請求 | REL046、REL049、REL050 |
 | AS01 | ApplicationService | 授權協調服務 | 協調系統授權與結果摘要 | 對呼叫者提供 DC-01 | REL050、REL067 |
-| AF02 | ApplicationFunction | 樣本擷取行為 | 擷取並正規化 HealthKit 讀取得到的資料 | 維護範圍、游標與可用性 | REL047、REL051、REL052、REL072、REL078、REL083、REL084、REL085、REL086 |
+| AF02 | ApplicationFunction | 樣本擷取行為 | 擷取並正規化 HealthKit 讀取得到的資料 | 維護範圍、游標與可用性 | REL047、REL051、REL052、REL072、REL078、REL083、REL084、REL085、REL086、REL128、REL132、REL133 |
 | AS02 | ApplicationService | 樣本擷取服務 | 擷取並正規化 HealthKit 讀取得到的資料 | 對呼叫者提供 DC-02 | REL052、REL071 |
 | AF03 | ApplicationFunction | 資料品質行為 | 檢查樣本與連續區段 | 傳回拒絕或資格理由 | REL053、REL054、REL087、REL088、REL089、REL090 |
 | AS03 | ApplicationService | 資料品質服務 | 檢查樣本與連續區段 | 對呼叫者提供 DC-03 | REL054、REL072、REL073 |
@@ -69,13 +69,13 @@ Mermaid 為簡化視圖，只展示部分邊。關聯名稱、端點、Access �
 | AS05 | ApplicationService | 評估與洞察服務 | 依狀態閘門產出觀察及解釋 | 對呼叫者提供 DC-05 | REL058、REL076 |
 | AF06 | ApplicationFunction | 趨勢整理行為 | 查詢時段與建立可見點 | 區分缺口、圖層及版本 | REL059、REL060、REL081、REL102、REL103 |
 | AS06 | ApplicationService | 趨勢整理服務 | 查詢時段與建立可見點 | 對呼叫者提供 DC-06 | REL060、REL069、REL077 |
-| AF07 | ApplicationFunction | Today 組裝行為 | 組合狀態、資料時間及趨勢 | 提供今日頁資料 | REL061、REL062、REL071、REL076、REL077、REL104、REL105、REL106、REL107 |
+| AF07 | ApplicationFunction | Today 組裝行為 | 組合狀態、資料時間及趨勢 | 提供今日頁資料 | REL061、REL062、REL071、REL076、REL077、REL104、REL105、REL106、REL107、REL126、REL129、REL134、REL135 |
 | AS07 | ApplicationService | Today 組裝服務 | 組合狀態、資料時間及趨勢 | 對呼叫者提供 DC-07 | REL062、REL070 |
 | AF08 | ApplicationFunction | Settings 組裝行為 | 組合版本、資料可用性與控制 | 發起暫停、恢復及清除 | REL063、REL064、REL075、REL082、REL108、REL109 |
 | AS08 | ApplicationService | Settings 組裝服務 | 組合版本、資料可用性與控制 | 對呼叫者提供 DC-08 | REL064、REL068 |
 | AF09 | ApplicationFunction | 本機資料管理行為 | 提交版本化資料與游標 | 保護快照和清除 | REL048、REL065、REL066、REL110、REL111、REL112、REL113 |
 | AS09 | ApplicationService | 本機資料管理服務 | 提交版本化資料與游標 | 對呼叫者提供 DC-09 | REL066、REL078、REL079、REL080、REL081、REL082 |
-| DO01 | DataObject | Health Sample | 具 provenance 的樣本 | 承載個人量測 | REL087、REL095、REL110、REL114、REL115、REL116、REL117、REL118、REL123 |
+| DO01 | DataObject | Health Sample | 具 provenance 的樣本 | 承載個人量測 | REL087、REL095、REL110、REL114、REL115、REL116、REL117、REL118、REL123、REL130、REL131 |
 | DO02 | DataObject | HRV SDNN | Apple Health 的 SDNN 量值 | 提供 M01 主訊號 | REL083、REL091、REL114 |
 | DO03 | DataObject | Heart Rate | 有時點的心率樣本 | 提供單次顯示與情境候選 | REL084、REL104、REL115 |
 | DO04 | DataObject | Resting Heart Rate | 靜息心率樣本 | 提供獨立時點與脈絡 | REL085、REL105、REL116 |
@@ -83,12 +83,16 @@ Mermaid 為簡化視圖，只展示部分邊。關聯名稱、端點、Access �
 | DO06 | DataObject | HRV RMSSD | 連續合格間隔衍生量值 | 提供 M02 比較候選 | REL089、REL092、REL118、REL125 |
 | DO07 | DataObject | Data Quality | 結構與比較資格結果 | 提供拒絕／限制原因 | REL090、REL093、REL096 |
 | DO08 | DataObject | Personal Baseline | 同條件歷史參考的版本與分布 | 確保個人比較可追溯 | REL094、REL097、REL108、REL111、REL122 |
-| DO09 | DataObject | Stress Assessment | 量測、解讀與版本的觀察快照 | 形成歷史證據 | REL098、REL102、REL106、REL112、REL119、REL120、REL121、REL122、REL123、REL124 |
+| DO09 | DataObject | Stress Assessment | 量測、解讀與版本的觀察快照 | 形成歷史證據 | REL098、REL102、REL106、REL112、REL119、REL120、REL121、REL122、REL123、REL124、REL127 |
 | DO10 | DataObject | Stress Score | 可選的 0–100 指標 | 具閘門地傳遞相對估算 | REL099、REL119 |
 | DO11 | DataObject | Stress Insight | 原因、限制及中性提示 | 支援 Why | REL100、REL120 |
 | DO12 | DataObject | Assessment Status | 即時頁或歷史的資格狀態 | 傳達可用性與時效 | REL101、REL121 |
 | DO13 | DataObject | Stress Trend | 含量測點、缺口與圖層 | 支援日與七日趨勢 | REL103、REL107、REL124 |
 | DO14 | DataObject | Settings Snapshot | 基準、可用性、控制與版本摘要 | 支援透明與控制 | REL109、REL113 |
+| DO15 | DataObject | Reference Gauge | 今日 HRV 相對個人參考範圍的位置、刻度範圍與文字等價 | 支援一眼看懂的 Today 與 Watch 主視覺，不是分數 | REL126、REL127 |
+| DO16 | DataObject | Daily Steps | 當地日曆日截至查詢時間的步數累計 | 提供背景資訊，不進入評估 | REL128、REL129 |
+| DO17 | DataObject | Respiratory Rate | 呼吸率樣本 | 提供獨立時點，只顯示數值與時間 | REL130、REL132、REL134 |
+| DO18 | DataObject | Blood Oxygen | 血氧飽和度樣本 | 提供獨立時點，只顯示數值與時間 | REL131、REL133、REL135 |
 | DEV01 | Device | iPhone | 承載 iOS 與 App 的實體裝置 | 提供本機運算及呈現 | REL042、REL043 |
 | DEV02 | Device | Apple Watch | 主要生理樣本來源 | 在 Apple 平台管理下記錄與同步 | REL041 |
 | TF01 | TechnologyFunction | Apple Health 本機資料存取 | Apple 提供的 HealthKit 授權及資料行為 | 執行查詢與權限隔離 | REL042、REL044 |
@@ -225,9 +229,19 @@ Mermaid 為簡化視圖，只展示部分邊。關聯名稱、端點、Access �
 | REL123 | Association | DO09 | DO01 | 依版本及來源追溯 |
 | REL124 | Association | DO13 | DO09 | 趨勢引用評估 |
 | REL125 | Association | DO06 | DO05 | 衍生來源追溯 |
+| REL126 | Access Write | AF07 | DO15 | 組合範圍儀表 |
+| REL127 | Association | DO15 | DO09 | 儀表引用評估與基準 |
+| REL128 | Access Write | AF02 | DO16 | 擷取今日步數 |
+| REL129 | Access Read | AF07 | DO16 | 組合 Today |
+| REL130 | Specialization | DO17 | DO01 | 特定型別的健康資料 |
+| REL131 | Specialization | DO18 | DO01 | 特定型別的健康資料 |
+| REL132 | Access Write | AF02 | DO17 | 取得與正規化 |
+| REL133 | Access Write | AF02 | DO18 | 取得與正規化 |
+| REL134 | Access Read | AF07 | DO17 | 組合 Today |
+| REL135 | Access Read | AF07 | DO18 | 組合 Today |
 
 ## 模型與規範檢查
 
 - Assignment 由執行元素指向責任角色或其行為，Realization 由具體行為／成果指向所實現的服務／目標。Serving 由服務提供者指向使用服務的角色或行為。
 - Access 標記讀寫模式，Assessment 的三項構成物件表達 Composition。來源引用、跨層角色對應及外部 Watch 依賴以 Association 表達，不冒充實作或資料協定。
-- [Exchange 模型](stressmonitor-sna-v0.1.xml) 使用 The Open Group Model Exchange 3.1 schema，模型語意以 ArchiMate 3.2 為準。在 Archi 可使用匯入 Open Exchange XML；元素與關聯置於模型樹，Mermaid 負責圖面。以 Archi 3.2 關聯矩陣核對 125 條關聯與其型別／方向，並以 Model Exchange 3.1 XSD 驗證通過。尚未在圖形建模工具實際匯入。規範與可用工具來源見 [REF-M01／M02](19-references.md#建模)。
+- [Exchange 模型](stressmonitor-sna-v0.1.xml) 使用 The Open Group Model Exchange 3.1 schema，模型語意以 ArchiMate 3.2 為準。在 Archi 可使用匯入 Open Exchange XML；元素與關聯置於模型樹，Mermaid 負責圖面。以 Archi 3.2 關聯矩陣核對 135 條關聯與其型別／方向，並以 Model Exchange 3.1 XSD 驗證通過。尚未在圖形建模工具實際匯入。規範與可用工具來源見 [REF-M01／M02](19-references.md#建模)。

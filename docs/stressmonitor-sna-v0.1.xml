@@ -61,6 +61,10 @@
     <element identifier="DO12" xsi:type="DataObject"><name xml:lang="zh-Hant">Assessment Status</name><documentation xml:lang="zh-Hant">即時頁或歷史的資格狀態。責任：傳達可用性與時效。</documentation></element>
     <element identifier="DO13" xsi:type="DataObject"><name xml:lang="zh-Hant">Stress Trend</name><documentation xml:lang="zh-Hant">含量測點、缺口與圖層。責任：支援日與七日趨勢。</documentation></element>
     <element identifier="DO14" xsi:type="DataObject"><name xml:lang="zh-Hant">Settings Snapshot</name><documentation xml:lang="zh-Hant">基準、可用性、控制與版本摘要。責任：支援透明與控制。</documentation></element>
+    <element identifier="DO15" xsi:type="DataObject"><name xml:lang="zh-Hant">Reference Gauge</name><documentation xml:lang="zh-Hant">今日 HRV 相對個人參考範圍的位置、刻度範圍與文字等價。責任：支援一眼看懂的 Today 與 Watch 主視覺，不是分數。</documentation></element>
+    <element identifier="DO16" xsi:type="DataObject"><name xml:lang="zh-Hant">Daily Steps</name><documentation xml:lang="zh-Hant">當地日曆日截至查詢時間的步數累計。責任：提供背景資訊，不進入評估。</documentation></element>
+    <element identifier="DO17" xsi:type="DataObject"><name xml:lang="zh-Hant">Respiratory Rate</name><documentation xml:lang="zh-Hant">呼吸率樣本。責任：提供獨立時點，只顯示數值與時間。</documentation></element>
+    <element identifier="DO18" xsi:type="DataObject"><name xml:lang="zh-Hant">Blood Oxygen</name><documentation xml:lang="zh-Hant">血氧飽和度樣本。責任：提供獨立時點，只顯示數值與時間。</documentation></element>
     <element identifier="DEV01" xsi:type="Device"><name xml:lang="zh-Hant">iPhone</name><documentation xml:lang="zh-Hant">承載 iOS 與 App 的實體裝置。責任：提供本機運算及呈現。</documentation></element>
     <element identifier="DEV02" xsi:type="Device"><name xml:lang="zh-Hant">Apple Watch</name><documentation xml:lang="zh-Hant">主要生理樣本來源。責任：在 Apple 平台管理下記錄與同步。</documentation></element>
     <element identifier="TF01" xsi:type="TechnologyFunction"><name xml:lang="zh-Hant">Apple Health 本機資料存取</name><documentation xml:lang="zh-Hant">Apple 提供的 HealthKit 授權及資料行為。責任：執行查詢與權限隔離。</documentation></element>
@@ -194,5 +198,15 @@
     <relationship identifier="REL123" xsi:type="Association" source="DO09" target="DO01"><name xml:lang="zh-Hant">依版本及來源追溯</name></relationship>
     <relationship identifier="REL124" xsi:type="Association" source="DO13" target="DO09"><name xml:lang="zh-Hant">趨勢引用評估</name></relationship>
     <relationship identifier="REL125" xsi:type="Association" source="DO06" target="DO05"><name xml:lang="zh-Hant">衍生來源追溯</name></relationship>
+    <relationship identifier="REL126" xsi:type="Access" source="AF07" target="DO15" accessType="Write"><name xml:lang="zh-Hant">組合範圍儀表</name></relationship>
+    <relationship identifier="REL127" xsi:type="Association" source="DO15" target="DO09"><name xml:lang="zh-Hant">儀表引用評估與基準</name></relationship>
+    <relationship identifier="REL128" xsi:type="Access" source="AF02" target="DO16" accessType="Write"><name xml:lang="zh-Hant">擷取今日步數</name></relationship>
+    <relationship identifier="REL129" xsi:type="Access" source="AF07" target="DO16" accessType="Read"><name xml:lang="zh-Hant">組合 Today</name></relationship>
+    <relationship identifier="REL130" xsi:type="Specialization" source="DO17" target="DO01"><name xml:lang="zh-Hant">特定型別的健康資料</name></relationship>
+    <relationship identifier="REL131" xsi:type="Specialization" source="DO18" target="DO01"><name xml:lang="zh-Hant">特定型別的健康資料</name></relationship>
+    <relationship identifier="REL132" xsi:type="Access" source="AF02" target="DO17" accessType="Write"><name xml:lang="zh-Hant">取得與正規化</name></relationship>
+    <relationship identifier="REL133" xsi:type="Access" source="AF02" target="DO18" accessType="Write"><name xml:lang="zh-Hant">取得與正規化</name></relationship>
+    <relationship identifier="REL134" xsi:type="Access" source="AF07" target="DO17" accessType="Read"><name xml:lang="zh-Hant">組合 Today</name></relationship>
+    <relationship identifier="REL135" xsi:type="Access" source="AF07" target="DO18" accessType="Read"><name xml:lang="zh-Hant">組合 Today</name></relationship>
   </relationships>
 </model>

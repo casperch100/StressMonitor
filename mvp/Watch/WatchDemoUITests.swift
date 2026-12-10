@@ -30,10 +30,10 @@ final class WatchDemoUITests: XCTestCase {
 
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts["合成資料 · 示範"].waitForExistence(timeout: 20))
+        XCTAssertTrue(anySource(in: app).waitForExistence(timeout: 20), "第一屏沒有來源標示")
         XCTAssertTrue(localSource(in: app).waitForExistence(timeout: 20), "重新開啟後沒有顯示手錶本機示範")
         XCTAssertFalse(waitUntil(5) { !self.phoneSources(in: app).isEmpty }, "重新開啟後又出現已撤回的 iPhone 摘要")
-        XCTAssertEqual(localSource(in: app).label, "手錶本機示範")
+        XCTAssertTrue(localSource(in: app).label.hasPrefix("合成資料 · 手錶本機示範"))
     }
 
     @MainActor
@@ -41,16 +41,27 @@ final class WatchDemoUITests: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: bundleID)
         app.launchArguments = ["-watchDemoLocalOnly"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["合成資料 · 示範"].waitForExistence(timeout: 20))
+        XCTAssertTrue(anySource(in: app).waitForExistence(timeout: 20), "第一屏沒有來源標示")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "HRV")).firstMatch.waitForExistence(timeout: 20))
         // BR-16. The source and calculation time are on the first screen, before any scrolling.
         let local = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "watchDemo.source.local.")).firstMatch
         XCTAssertTrue(local.waitForExistence(timeout: 5), "未隔離至手錶本機示範")
-        XCTAssertEqual(local.label, "手錶本機示範")
+        XCTAssertTrue(local.label.hasPrefix("合成資料 · 手錶本機示範 · "), "來源行應含合成標示、來源與計算時間：\(local.label)")
         XCTAssertTrue(local.isHittable, "來源標籤不在第一屏")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "計算於 ")).firstMatch.isHittable, "計算時間不在第一屏")
+        XCTAssertTrue(app.otherElements.matching(NSPredicate(format: "label CONTAINS %@", "平常範圍")).firstMatch.exists ||
+                      app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "平常範圍")).firstMatch.exists,
+                      "範圍儀表的文字等價不存在")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "量測 ")).firstMatch.exists)
         XCTAssertFalse(app.staticTexts["上一筆量測已有一段時間"].exists)
+        // RQ-039. The synthetic heart rate sits with its own time; nothing judges it.
+        let heartRate = app.staticTexts["watchDemo.heartRate"]
+        XCTAssertTrue(heartRate.waitForExistence(timeout: 5), "Watch 沒有顯示合成心率")
+        XCTAssertTrue(heartRate.label.hasPrefix("心率 68 下／分 · "), heartRate.label)
+        // BR-20. The local synthetic demo shows today's count so far, as plain digits, without a goal.
+        let steps = app.staticTexts["watchDemo.steps"]
+        XCTAssertTrue(steps.waitForExistence(timeout: 5), "Watch 沒有顯示合成步數")
+        XCTAssertTrue(steps.label.hasPrefix("步數 "), steps.label)
+        XCTAssertFalse(steps.label.contains("目標") || steps.label.contains("%"))
         let comparison = app.buttons["比較依據"]
         XCTAssertTrue(comparison.exists)
         comparison.tap()
@@ -73,7 +84,7 @@ final class WatchDemoUITests: XCTestCase {
     private func launchForPairedRun() -> XCUIApplication {
         let app = XCUIApplication(bundleIdentifier: bundleID)
         app.launch()
-        XCTAssertTrue(app.staticTexts["合成資料 · 示範"].waitForExistence(timeout: 20))
+        XCTAssertTrue(anySource(in: app).waitForExistence(timeout: 20), "第一屏沒有來源標示")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "HRV")).firstMatch.waitForExistence(timeout: 20))
         return app
     }
@@ -88,6 +99,11 @@ final class WatchDemoUITests: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "watchDemo.source.phone."))
             .allElementsBoundByIndex
             .compactMap { Int($0.identifier.split(separator: ".").last ?? "") }
+    }
+
+    @MainActor
+    private func anySource(in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "watchDemo.source.")).firstMatch
     }
 
     @MainActor

@@ -7,12 +7,12 @@
 | Participants | AS06 趨勢、AS09 本機資料、DO09、DO13。 |
 | Preconditions | 有可讀本機快照，或可回傳空集合；時區與 asOf 有效。 |
 | Input | today／last7Days、zoneID、selectedAt、visibleSnapshotID。 |
-| Output | 排序後的點、日曆缺口、圖層鍵與可追溯評估紀錄。 |
+| Output | 排序後的點、日曆缺口、圖層鍵、個人參考範圍帶與可追溯評估紀錄。 |
 | Alternative Flow | 整日無資料、今日仍未結束、部分點不可用或混版本。顯示有意義的缺口與圖層。 |
 | Exception Flow | 儲存鎖定或查詢錯誤時顯示 unavailable，避免用空圖掩蓋故障。 |
 | Postconditions | 此為唯讀查詢；舊觀察維持原版本。時區改變只改查詢時的分日。 |
 | Acceptance Criteria | Must AC-012、AC-013、AC-019；納入後執行 AC-021、AC-022、AC-030。 |
-| 追溯 | DC-06、DC-09／BR-10、BR-12、BR-17。 |
+| 追溯 | DC-06、DC-09／BR-10、BR-12、BR-17、BR-19。 |
 
 ## Interaction Sequence
 
