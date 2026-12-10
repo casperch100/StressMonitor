@@ -16,6 +16,7 @@
 | TC-010 | AC-010 | UI／UAT | 斷言 reason code 到 zh-Hant 字串；UAT 要求正確複述原因及限制。 |
 | TC-010-G | AC-010 | Unit／UI | MVPChecks 驗證 DC-10：位置與刻度範圍、各狀態（within／above／below／noBaseline／stale／hidden）、量值等於 lower／upper 的邊界、無範圍、被夾住的位置；UI 檢查主畫面同時有狀態文字、儀表與毫秒值，且無分數字樣。 |
 | TC-011 | AC-011 | Integration | 用不同測量、匯入、計算時刻與跨時區輸入驗證 Today 和紀錄。 |
+| TC-011-R | AC-011 | Unit／UI | MVPChecks 驗證狀態標題不含「這次」、`SourceText` 的上次成功讀取與尚未讀取文字；iPhone UI 測試以 `-uiTestAppleHealthMode` 確認進入 Apple 健康模式即讀取並顯示上次成功讀取，Today 與 Trends 不出現「這次」。 |
 | TC-012 | AC-012 | Unit／UI | 注入不連續今日點、全天無資料及 DST，檢查缺口與不跨日。 |
 | TC-012-T | AC-012 | UI | 趨勢圖以點呈現且不連線、範圍帶存在、無資料日標示「無資料」、今天的點為空心；含缺日的七日範例。 |
 | TC-013 | AC-013 | Integration | 跨月和時區查詢，混基準版本、空日、同測量時間及晚到資料。 |

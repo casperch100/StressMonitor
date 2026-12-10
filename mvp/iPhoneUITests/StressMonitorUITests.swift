@@ -30,6 +30,8 @@ final class StressMonitorUITests: XCTestCase {
         XCTAssertTrue(oxygen.label.contains("%"), oxygen.label)
 
         assertNoJudgement(app)
+        // BR-11 (M11). The shown measurement is "這筆", never "這次".
+        XCTAssertFalse(element(app, labelContaining: "這次").exists, "今日頁不應出現「這次」")
         attachScreenshot(app, "today-typical")
     }
 
@@ -82,7 +84,28 @@ final class StressMonitorUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["今日資料仍可能更新。"].exists, "缺少今天未結束的說明")
         XCTAssertTrue(app.staticTexts["量測紀錄"].exists)
         assertNoJudgement(app)
+        XCTAssertFalse(element(app, labelContaining: "這次").exists, "趨勢頁不應出現「這次」")
         attachScreenshot(app, "trends")
+    }
+
+    // MARK: - TC-011-R
+
+    /// M3. Entering Apple Health mode reads at once, and Today says when it last read successfully or that it has not.
+    /// The simulator has no HealthKit permission or samples, so the read itself fails and "尚未成功讀取" is correct.
+    /// That a read happened is shown in Settings: every type leaves "尚未查詢" after the query.
+    @MainActor
+    func testAppleHealthModeReadsAndShowsLastRead() throws {
+        let app = launch(["-uiTestAppleHealthMode", "-uiTestResetAppleHealthStore"])
+        let source = element(app, id: "sourceLine")
+        XCTAssertTrue(source.waitForExistence(timeout: 20))
+        XCTAssertTrue(source.label.hasPrefix("資料來源：Apple 健康 · "), source.label)
+        XCTAssertTrue(source.label.contains("上次成功讀取") || source.label.contains("尚未成功讀取"), source.label)
+        tab(app, "設定").tap()
+        let queried = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@",
+                                  "查詢暫時未完成", "目前沒有可讀資料", "已讀到資料")).firstMatch
+        XCTAssertTrue(queried.waitForExistence(timeout: 20), "進入 Apple 健康模式後沒有讀取（仍為「尚未查詢」）")
+        attachScreenshot(app, "settings-apple-health")
     }
 
     // MARK: - TC-019-G

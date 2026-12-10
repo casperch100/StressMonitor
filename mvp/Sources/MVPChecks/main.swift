@@ -418,6 +418,27 @@ private func vitalsDisplay(_ disk: LocalStore) async throws {
     }
 }
 
+/// TC-011-R / BR-11. Titles name "this measurement" (這筆), never "this time" (這次), and the Apple Health
+/// source line says when it last read successfully.
+private func freshnessWording(_ disk: LocalStore) async throws {
+    let all: [Status] = [.paused, .sourceUnavailable, .unavailable, .noVisibleSamples, .invalidData,
+                         .contextExcluded, .policyUnavailable, .stale, .buildingBaseline, .ready]
+    for status in all {
+        let title: String = status.title
+        try require(!title.contains("這次"), "\(status) title does not say 這次: \(title)")
+    }
+    try require(Status.contextExcluded.title == "這筆量測暫不比較", "context excluded wording")
+    try require(Status.policyUnavailable.title == "這筆先看量測數字", "policy unavailable wording")
+    try require(AssessmentText.summary(status: .ready, direction: .within) == "和平常差不多", "within wording unchanged")
+
+    let calendar = utc()
+    let locale = Locale(identifier: "zh_Hant_TW")
+    let read = SourceText.appleHealth(lastRead: now.addingTimeInterval(-600), now: now, calendar: calendar, locale: locale)
+    try require(read.hasPrefix("資料來源：Apple 健康 · 上次成功讀取 今天 "), "last successful read is named: \(read)")
+    let never = SourceText.appleHealth(lastRead: nil, now: now, calendar: calendar, locale: locale)
+    try require(never == "資料來源：Apple 健康 · 尚未成功讀取", "no read yet is said plainly")
+}
+
 /// TC-036. Wording stays neutral: a count and a time, no goal, no progress, no judgement.
 private func stepsDisplay(_ disk: LocalStore) async throws {
     let calendar = utc()
@@ -669,6 +690,7 @@ private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("TC-026-D synthetic companion payload", watchDemoPayload),
     ("TC-010-G range gauge", rangeGauge),
     ("TC-019-G display time", displayTime),
+    ("TC-011-R freshness wording", freshnessWording),
     ("TC-036 daily steps", dailySteps),
     ("TC-037/038 respiration and blood oxygen", vitals),
     ("TC-037/038 vitals display", vitalsDisplay),

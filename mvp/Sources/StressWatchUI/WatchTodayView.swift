@@ -161,7 +161,7 @@ public struct WatchTodayView: View {
     }
 
     // P3-8. Same wording as the iPhone summary; staleness is re-evaluated on the Watch (P1-2).
-    private func headline(_ summary: WatchDemoSummary, stale: Bool) -> LocalizedStringKey {
+    private func headline(_ summary: WatchDemoSummary, stale: Bool) -> String {
         stale ? Status.stale.title : AssessmentText.summary(status: summary.status, direction: summary.direction)
     }
 }
