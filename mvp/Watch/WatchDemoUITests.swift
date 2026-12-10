@@ -3,35 +3,38 @@ import XCTest
 final class WatchDemoUITests: XCTestCase {
     private let bundleID = "com.casperch100.StressMonitor.watchkitapp"
 
-    /// Requires an installed iPhone synthetic build that is (re)launched after this test starts.
-    /// `verification/watch_paired_ui_test.sh` performs that order.
+    /// Requires an installed iPhone synthetic Debug build that `verification/watch_paired_ui_test.sh`
+    /// relaunches when this test prints its marks.
     @MainActor
     func testPairedPhoneSummary() throws {
-        let environment = ProcessInfo.processInfo.environment
-        guard environment["STRESSMONITOR_TEST_PAIRED_PHONE"] == "1" else {
-            throw XCTSkip("須以 verification/watch_paired_ui_test.sh 執行，並在測試期間重新啟動 iPhone 合成資料版")
-        }
+        let since = try pairedRunStart()
+        let app = launchForPairedRun()
+        mark("local-ready")
         // Only a summary the iPhone calculated during this run counts; a restored context is older.
-        let since = environment["STRESSMONITOR_TEST_PHONE_SINCE"].flatMap(Int.init)
-            ?? Int(Date().timeIntervalSince1970)
-        let app = XCUIApplication(bundleIdentifier: bundleID)
+        try waitForPhoneSummary(in: app, since: since)
+        XCTAssertFalse(app.staticTexts["上一筆量測已有一段時間"].exists)
+    }
+
+    /// P3-7. The iPhone leaves the synthetic demo; the Watch drops the iPhone summary and keeps it
+    /// dropped after a relaunch, when the system restores the latest application context.
+    @MainActor
+    func testPairedPhoneRetraction() throws {
+        let since = try pairedRunStart()
+        let app = launchForPairedRun()
+        mark("local-ready")
+        try waitForPhoneSummary(in: app, since: since)
+        mark("phone-shown")
+
+        XCTAssertTrue(waitUntil(90) { self.phoneSources(in: app).isEmpty && self.localSource(in: app).exists },
+                      "iPhone 離開示範資料後，Watch 仍顯示 iPhone 摘要")
+
+        app.terminate()
         app.launch()
         XCTAssertTrue(app.staticTexts["合成資料 · 示範"].waitForExistence(timeout: 20))
         app.swipeUp()
-
-        let phone = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "watchDemo.source.phone."))
-        let deadline = Date().addingTimeInterval(90)
-        var latest: Int?
-        while Date() < deadline {
-            latest = phone.allElementsBoundByIndex
-                .compactMap { Int($0.identifier.split(separator: ".").last ?? "") }
-                .max()
-            if let latest, latest >= since { break }
-            RunLoop.current.run(until: Date().addingTimeInterval(1))
-        }
-        let calculated = try XCTUnwrap(latest, "Watch 沒有顯示 iPhone 摘要")
-        XCTAssertGreaterThanOrEqual(calculated, since, "顯示的是本輪之前的 iPhone 摘要")
-        XCTAssertFalse(app.staticTexts["上一筆量測已有一段時間"].exists)
+        XCTAssertTrue(localSource(in: app).waitForExistence(timeout: 20), "重新開啟後沒有顯示手錶本機示範")
+        XCTAssertFalse(waitUntil(5) { !self.phoneSources(in: app).isEmpty }, "重新開啟後又出現已撤回的 iPhone 摘要")
+        XCTAssertEqual(localSource(in: app).label, "手錶本機示範")
     }
 
     @MainActor
@@ -53,5 +56,63 @@ final class WatchDemoUITests: XCTestCase {
         let local = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "watchDemo.source.local.")).firstMatch
         XCTAssertTrue(local.waitForExistence(timeout: 5), "未隔離至手錶本機示範")
         XCTAssertEqual(local.label, "手錶本機示範")
+    }
+
+    // MARK: - Paired run helpers
+
+    private func pairedRunStart() throws -> Int {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["STRESSMONITOR_TEST_PAIRED_PHONE"] == "1" else {
+            throw XCTSkip("須以 verification/watch_paired_ui_test.sh 執行，由腳本依測試標記重新啟動 iPhone")
+        }
+        return environment["STRESSMONITOR_TEST_PHONE_SINCE"].flatMap(Int.init) ?? Int(Date().timeIntervalSince1970)
+    }
+
+    @MainActor
+    private func launchForPairedRun() -> XCUIApplication {
+        let app = XCUIApplication(bundleIdentifier: bundleID)
+        app.launch()
+        XCTAssertTrue(app.staticTexts["合成資料 · 示範"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "HRV")).firstMatch.waitForExistence(timeout: 20))
+        app.swipeUp()
+        return app
+    }
+
+    /// The paired script waits for these lines in the test log before it relaunches the iPhone.
+    private func mark(_ name: String) {
+        print("STRESSMONITOR_MARK \(name)")
+    }
+
+    @MainActor
+    private func phoneSources(in app: XCUIApplication) -> [Int] {
+        app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "watchDemo.source.phone."))
+            .allElementsBoundByIndex
+            .compactMap { Int($0.identifier.split(separator: ".").last ?? "") }
+    }
+
+    @MainActor
+    private func localSource(in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "watchDemo.source.local.")).firstMatch
+    }
+
+    @MainActor
+    private func waitForPhoneSummary(in app: XCUIApplication, since: Int) throws {
+        var latest: Int?
+        _ = waitUntil(90) {
+            latest = self.phoneSources(in: app).max()
+            return (latest ?? .min) >= since
+        }
+        let calculated = try XCTUnwrap(latest, "Watch 沒有顯示 iPhone 摘要")
+        XCTAssertGreaterThanOrEqual(calculated, since, "顯示的是本輪之前的 iPhone 摘要")
+    }
+
+    @MainActor
+    private func waitUntil(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        repeat {
+            if condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+        } while Date() < deadline
+        return condition()
     }
 }

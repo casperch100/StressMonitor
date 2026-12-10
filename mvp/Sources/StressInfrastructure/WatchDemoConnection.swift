@@ -90,16 +90,8 @@ public final class WatchDemoConnection: NSObject, ObservableObject, WCSessionDel
     }
 
     nonisolated private func accept(_ context: [String: Any]) {
-        if let data = context[WatchDemoSummary.contextKey] as? Data {
-            guard let summary = WatchDemoSummary.decode(data) else { return }
-            Task { @MainActor in
-                if let received, received.calculatedAt > summary.calculatedAt { return }
-                received = summary
-            }
-        } else if context[WatchDemoSummary.retractedKey] as? Bool == true {
-            // P3-7. The latest context withdraws the iPhone summary.
-            Task { @MainActor in received = nil }
-        }
+        guard let update = WatchDemoContext(context) else { return }
+        Task { @MainActor in received = update.applied(to: received) }
     }
     #endif
 }

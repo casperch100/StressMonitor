@@ -50,3 +50,33 @@ public struct WatchDemoSummary: Codable, Equatable, Sendable {
         return summary
     }
 }
+
+/// IFD-05 / P3-7. What the Watch takes from the latest application context. Kept pure so the
+/// acceptance rules run in MVPChecks; `WatchDemoConnection` only forwards the system callbacks.
+public enum WatchDemoContext: Equatable, Sendable {
+    case summary(WatchDemoSummary)
+    case retracted
+
+    /// Unknown, corrupt or unsupported contexts change nothing.
+    public init?(_ context: [String: Any]) {
+        if let data = context[WatchDemoSummary.contextKey] as? Data {
+            guard let summary = WatchDemoSummary.decode(data) else { return nil }
+            self = .summary(summary)
+        } else if context[WatchDemoSummary.retractedKey] as? Bool == true {
+            self = .retracted
+        } else {
+            return nil
+        }
+    }
+
+    /// A retraction always clears the iPhone summary; an older summary cannot replace a newer one.
+    public func applied(to current: WatchDemoSummary?) -> WatchDemoSummary? {
+        switch self {
+        case .retracted:
+            return nil
+        case .summary(let summary):
+            if let current, current.calculatedAt > summary.calculatedAt { return current }
+            return summary
+        }
+    }
+}

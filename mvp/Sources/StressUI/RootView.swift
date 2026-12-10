@@ -34,7 +34,17 @@ private final class AppModel: ObservableObject {
 
     func start() async {
         guard dashboard == nil else { return }
-        await select(.synthetic)
+        await select(Self.launchMode)
+    }
+
+    /// TC-026-D. Debug builds only: the paired UI run relaunches the iPhone in Apple Health mode to
+    /// exercise the P3-7 retraction through the same mode change a person makes in Settings.
+    /// It reads no health data and requests no permission.
+    private static var launchMode: Mode {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-uiTestAppleHealthMode") { return .appleHealth }
+        #endif
+        return .synthetic
     }
 
     func select(_ mode: Mode) async {

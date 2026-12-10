@@ -154,6 +154,21 @@ private func watchDemoPayload(_ disk: LocalStore) async throws {
     let freshFor = ResearchPolicy.synthetic.freshFor
     try require(!summary.isStale(at: measured.addingTimeInterval(freshFor)), "fresh at the policy boundary")
     try require(summary.isStale(at: measured.addingTimeInterval(freshFor + 1)), "stale after the policy window")
+
+    // P3-7. The Watch accepts a newer summary, keeps a newer one it has, and drops it on retraction.
+    let summaryContext = WatchDemoContext([WatchDemoSummary.contextKey: encoded])
+    try require(summaryContext == .summary(summary), "summary context is read")
+    try require(WatchDemoContext([WatchDemoSummary.retractedKey: true]) == .retracted, "retraction context is read")
+    try require(WatchDemoContext([WatchDemoSummary.retractedKey: false]) == nil, "false retraction is ignored")
+    try require(WatchDemoContext([:]) == nil, "empty context is ignored")
+    try require(WatchDemoContext(["other": true]) == nil, "unknown context is ignored")
+    try require(WatchDemoContext([WatchDemoSummary.contextKey: Data("{}".utf8)]) == nil, "corrupt summary is ignored")
+    try require(WatchDemoContext([WatchDemoSummary.contextKey: unsupported]) == nil, "unsupported schema is ignored")
+    try require(WatchDemoContext.retracted.applied(to: summary) == nil, "retraction clears the iPhone summary")
+    try require(WatchDemoContext.retracted.applied(to: nil) == nil, "retraction without a summary stays empty")
+    try require(WatchDemoContext.summary(older).applied(to: summary) == summary, "older summary keeps the newer one")
+    try require(WatchDemoContext.summary(newer).applied(to: summary) == newer, "newer summary replaces the older one")
+    try require(WatchDemoContext.summary(summary).applied(to: nil) == summary, "summary after retraction is shown again")
 }
 
 private func shifted(_ summary: WatchDemoSummary, calculatedBy seconds: TimeInterval) throws -> WatchDemoSummary {
