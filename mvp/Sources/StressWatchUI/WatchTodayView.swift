@@ -67,6 +67,15 @@ public struct WatchTodayView: View {
             if let shown = displayed {
                 let summary = shown.summary
                 let stale = summary.isStale(at: now)
+                // BR-16. Source and calculation time sit with the synthetic label, visible without scrolling.
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(shown.source == .phone ? "來自 iPhone 的示範" : "手錶本機示範")
+                        .accessibilityIdentifier(
+                            "watchDemo.source.\(shown.source.rawValue).\(Int(summary.calculatedAt.timeIntervalSince1970))"
+                        )
+                    Text("計算於 \(summary.calculatedAt.formatted(.dateTime.month().day().hour().minute()))")
+                }
+                .font(.caption2).foregroundStyle(.secondary)
                 Text(headline(summary, stale: stale)).font(.headline).accessibilityAddTraits(.isHeader)
                 if let value = summary.hrv {
                     Text("HRV \(value, format: .number.precision(.fractionLength(0...1))) 毫秒")
@@ -99,14 +108,6 @@ public struct WatchTodayView: View {
                     }
                     .font(.caption)
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(shown.source == .phone ? "來自 iPhone 的示範" : "手錶本機示範")
-                        .accessibilityIdentifier(
-                            "watchDemo.source.\(shown.source.rawValue).\(Int(summary.calculatedAt.timeIntervalSince1970))"
-                        )
-                    Text("計算於 \(summary.calculatedAt.formatted(.dateTime.month().day().hour().minute()))")
-                }
-                .font(.caption2).foregroundStyle(.secondary)
             } else if loadFailed {
                 Text("目前無法載入示範資料。")
             } else {

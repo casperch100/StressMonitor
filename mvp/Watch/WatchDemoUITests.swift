@@ -31,7 +31,6 @@ final class WatchDemoUITests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.staticTexts["合成資料 · 示範"].waitForExistence(timeout: 20))
-        app.swipeUp()
         XCTAssertTrue(localSource(in: app).waitForExistence(timeout: 20), "重新開啟後沒有顯示手錶本機示範")
         XCTAssertFalse(waitUntil(5) { !self.phoneSources(in: app).isEmpty }, "重新開啟後又出現已撤回的 iPhone 摘要")
         XCTAssertEqual(localSource(in: app).label, "手錶本機示範")
@@ -44,6 +43,12 @@ final class WatchDemoUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["合成資料 · 示範"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "HRV")).firstMatch.waitForExistence(timeout: 20))
+        // BR-16. The source and calculation time are on the first screen, before any scrolling.
+        let local = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "watchDemo.source.local.")).firstMatch
+        XCTAssertTrue(local.waitForExistence(timeout: 5), "未隔離至手錶本機示範")
+        XCTAssertEqual(local.label, "手錶本機示範")
+        XCTAssertTrue(local.isHittable, "來源標籤不在第一屏")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "計算於 ")).firstMatch.isHittable, "計算時間不在第一屏")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "量測 ")).firstMatch.exists)
         XCTAssertFalse(app.staticTexts["上一筆量測已有一段時間"].exists)
         let comparison = app.buttons["比較依據"]
@@ -52,10 +57,6 @@ final class WatchDemoUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "示範參考範圍")).firstMatch.waitForExistence(timeout: 5))
         app.buttons["收起比較依據"].tap()
         XCTAssertTrue(comparison.waitForExistence(timeout: 5))
-        app.swipeUp()
-        let local = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "watchDemo.source.local.")).firstMatch
-        XCTAssertTrue(local.waitForExistence(timeout: 5), "未隔離至手錶本機示範")
-        XCTAssertEqual(local.label, "手錶本機示範")
     }
 
     // MARK: - Paired run helpers
@@ -74,7 +75,6 @@ final class WatchDemoUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["合成資料 · 示範"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "HRV")).firstMatch.waitForExistence(timeout: 20))
-        app.swipeUp()
         return app
     }
 
