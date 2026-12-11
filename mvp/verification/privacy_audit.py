@@ -50,6 +50,8 @@ def main():
         and all(("心率變異性" if name == "HRV" else name) in policy for name in read_names)
     )
 
+    evidence_reader = read(SOURCES / "StressInfrastructure/SDNNEvidenceReader.swift")
+    evidence_summary = read(SOURCES / "StressApplication/SDNNContextEvidence.swift")
     checks = [
         ("Read-only HealthKit usage and entitlement", (
             read_types_consistent and
@@ -102,6 +104,20 @@ def main():
             and "dashboard.provenance == .synthetic" in summary
             and synthetic_providers == {SOURCES / "StressInfrastructure/MockHealthDataProvider.swift"}
             and bool(re.search(r"provenance\s*:\s*DataProvenance\s*\{\s*\.health\s*\}", healthkit))
+        )),
+        ("SDNN evidence (ADR-009) stays Debug-only, counts-only and on the device", (
+            # Reader and screen exist only inside #if DEBUG, and the counting helper cannot store or send anything.
+            evidence_reader.lstrip().startswith("#if DEBUG && os(iOS)")
+            and evidence_reader.rstrip().endswith("#endif")
+            and bool(re.search(r"#if DEBUG && os\(iOS\)\n(?:///.*\n)*private struct SDNNEvidenceSection", views))
+            and "#if DEBUG && os(iOS)\n            if model.mode == .appleHealth" in views
+            and not re.search(r"\b(FileManager|LocalStore|URLSession|URLRequest|UserDefaults|NSUbiquitousKeyValueStore|print|NSLog|Logger|os_log|JSONEncoder)\b", evidence_reader + evidence_summary)
+            and not re.search(r"\b(toShare|HKQuantitySample\(|save\(|delete\()", evidence_reader)
+            and "SDNNEvidenceReader" not in re.sub(r"#if DEBUG.*?#endif", "", views, flags=re.S)
+            and "SDNNContextEvidence" not in "".join(
+                read(path) for path in SOURCES.rglob("*.swift")
+                if path.name not in {"SDNNContextEvidence.swift", "SDNNEvidenceReader.swift", "RootView.swift", "main.swift"}
+                and "MVPUnitChecks" not in str(path))
         )),
         ("Inactive scene concealment hook", (
             "if scenePhase != .active" in views

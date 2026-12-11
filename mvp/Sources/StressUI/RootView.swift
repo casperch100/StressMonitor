@@ -597,6 +597,80 @@ private struct TrendChart: View {
     }
 }
 
+#if DEBUG && os(iOS)
+/// ADR-009 plan D, docs/30. Debug builds only. Counts are computed on this device from the existing read access,
+/// kept in memory while this screen is open, and never saved, exported or logged.
+private struct SDNNEvidenceSection: View {
+    @State private var running = false
+    @State private var summary: SDNNContextEvidenceSummary?
+    @State private var failed = false
+    private let days = 28
+
+    var body: some View {
+        Section("SDNN 情境取證（僅 Debug）") {
+            Text("只在這台裝置上計算近 \(days) 天的筆數，不會保存、匯出或傳出。這些是衍生健康資料，請不要截圖或貼到任何地方，只要告訴我結論類別。")
+                .font(.footnote).foregroundStyle(.secondary)
+            Button(running ? "計算中…" : "計算近 \(days) 天統計") { Task { await run() } }
+                .disabled(running)
+            if failed { Text("目前無法讀取，請確認已授權。").font(.footnote) }
+            if let summary { SDNNEvidenceRows(summary: summary) }
+        }
+    }
+
+    private func run() async {
+        running = true
+        failed = false
+        let outcome = await SDNNEvidenceReader().summarize(days: days, asOf: Date(), calendar: .current)
+        switch outcome {
+        case .counted(let result): summary = result
+        case .unavailable, .failed: summary = nil; failed = true
+        }
+        running = false
+    }
+}
+
+private struct SDNNEvidenceRows: View {
+    let summary: SDNNContextEvidenceSummary
+
+    var body: some View {
+        Group {
+            row("SDNN 筆數", summary.total)
+            if summary.total == 0 {
+                Text("沒有 SDNN 樣本：可能尚未授權、這段期間沒有量測，或 Watch 尚未同步。").font(.footnote)
+            } else {
+                row("量測前 5 分鐘到量測結束之間有心率樣本", summary.withHeartSample, of: summary.total)
+                row("沒有心率樣本", summary.noHeartSample, of: summary.total)
+                row("心率樣本全是靜止", summary.sedentaryOnly, of: summary.total)
+                row("含活動中的心率樣本", summary.anyActive, of: summary.total)
+                row("心率樣本全沒有情境", summary.notSetOnly, of: summary.total)
+                row("靜止加沒有情境（無活動中）", summary.sedentaryAndNotSet, of: summary.total)
+                Text("時段 00–05：\(block(0)) · 06–11：\(block(6)) · 12–17：\(block(12)) · 18–23：\(block(18))")
+                    .font(.footnote)
+                let days = summary.byDay.values
+                Text("有 SDNN 的天數 \(days.count) · 單日最少 \(days.min() ?? 0)、最多 \(days.max() ?? 0) 筆")
+                    .font(.footnote)
+                ForEach(summary.byOSVersion.sorted { $0.key < $1.key }, id: \.key) { Text("系統 \($0.key)：\($0.value) 筆").font(.footnote) }
+                ForEach(summary.byDeviceModel.sorted { $0.key < $1.key }, id: \.key) { Text("裝置 \($0.key)：\($0.value) 筆").font(.footnote) }
+            }
+        }
+    }
+
+    private func block(_ start: Int) -> Int { summary.byHour[start..<start + 6].reduce(0, +) }
+
+    private func row(_ title: String, _ count: Int, of total: Int? = nil) -> some View {
+        HStack {
+            Text(title).font(.subheadline)
+            Spacer()
+            if let total, total > 0 {
+                Text("\(count)（\((Double(count) / Double(total)).formatted(.percent.precision(.fractionLength(0)))))").monospacedDigit()
+            } else {
+                Text("\(count)").monospacedDigit()
+            }
+        }
+    }
+}
+#endif
+
 private struct SettingsView: View {
     @ObservedObject var model: AppModel
     @State private var confirmClear = false
@@ -624,6 +698,9 @@ private struct SettingsView: View {
                 Button("重新整理") { Task { await model.refresh() } }
                     .disabled(model.busy || model.dashboard?.paused == true)
             }
+            #if DEBUG && os(iOS)
+            if model.mode == .appleHealth && model.dashboard?.paused != true { SDNNEvidenceSection() }
+            #endif
             Section("有哪些資料可以看") {
                 ForEach(Metric.allCases, id: \.self) { metric in
                     let state = model.dashboard?.signals[metric]
