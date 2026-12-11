@@ -685,6 +685,65 @@ private func malformedBatchIsolation(_ disk: LocalStore) async throws {
     try require(local.signals[.sdnn]?.cursor == oldCursor, "failed type anchor does not advance")
 }
 
+
+/// ADR-009 plan D, docs/30. Pure counting of how many SDNN samples have a heart-rate sample before or during them
+/// and what motion context those heart-rate samples carry. A diagnostic only: it never feeds an assessment.
+private func sdnnContextEvidence(_: LocalStore) async throws {
+    let calendar = utc()
+    func sdnn(_ minute: Int, hour: Int = 9, day: Int = 7, os: String = "27.0.1", model: String = "Watch7,1") -> EvidenceSDNN {
+        let start = calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+        return EvidenceSDNN(start: start, end: start.addingTimeInterval(60), osVersion: os, deviceModel: model)
+    }
+    func heart(_ minute: Int, _ motion: EvidenceMotion, hour: Int = 9, day: Int = 7) -> EvidenceHeartSample {
+        let start = calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+        return EvidenceHeartSample(start: start, motion: motion)
+    }
+
+    // Nothing at all.
+    let empty = SDNNContextEvidence.summarize(sdnn: [], heart: [], calendar: calendar)
+    try require(empty.total == 0 && empty.withHeartSample == 0 && empty.noHeartSample == 0, "an empty input counts nothing")
+
+    let samples = [sdnn(0), sdnn(10), sdnn(20), sdnn(30), sdnn(40)]
+    let heartSamples = [
+        heart(54, .sedentary, hour: 8),    // 08:54 is more than five minutes before 09:00, so 09:00 stays without a heart sample
+        heart(8, .sedentary),              // 09:08 is within five minutes before 09:10: sedentary only
+        heart(17, .sedentary), heart(19, .active),   // 09:20 sample has an active neighbour
+        heart(28, .notSet),                // 09:30 sample has only a notSet neighbour
+    ]
+    let summary = SDNNContextEvidence.summarize(sdnn: samples, heart: heartSamples, calendar: calendar)
+    try require(summary.total == 5, "five SDNN samples")
+    try require(summary.sedentaryOnly == 1, "09:10 has only a sedentary heart sample")
+    try require(summary.anyActive == 1, "09:20 has an active heart sample, which wins over sedentary")
+    try require(summary.notSetOnly == 1, "09:30 has only a notSet heart sample")
+    try require(summary.noHeartSample == 2, "09:00 and 09:40 have no heart sample in the window")
+    try require(summary.withHeartSample == 3, "three samples have at least one heart sample")
+    try require(summary.sedentaryAndNotSet == 0, "no sample mixes sedentary with notSet here")
+
+    // A heart sample after the SDNN window ends does not count; one inside the sample's own minute does.
+    let after = SDNNContextEvidence.summarize(sdnn: [sdnn(0)], heart: [heart(5, .sedentary)], calendar: calendar)
+    try require(after.noHeartSample == 1, "a heart sample that starts after the SDNN window is ignored")
+    let inside = SDNNContextEvidence.summarize(sdnn: [sdnn(0)], heart: [heart(0, .sedentary)], calendar: calendar)
+    try require(inside.sedentaryOnly == 1, "a heart sample inside the SDNN minute counts")
+
+    // Sedentary and notSet together, no active.
+    let mixed = SDNNContextEvidence.summarize(sdnn: [sdnn(0)], heart: [heart(58, .notSet, hour: 8), heart(0, .sedentary)], calendar: calendar)
+    try require(mixed.sedentaryAndNotSet == 1, "sedentary plus notSet without active is its own class")
+
+    // Hour, day and version breakdowns.
+    let spread = SDNNContextEvidence.summarize(
+        sdnn: [sdnn(0, hour: 3), sdnn(5, hour: 3), sdnn(0, hour: 14, day: 8, os: "27.1", model: "Watch7,2")],
+        heart: [], calendar: calendar)
+    try require(spread.byHour[3] == 2 && spread.byHour[14] == 1 && spread.byHour.count == 24, "hour-of-day histogram")
+    try require(spread.byDay.count == 2 && spread.byDay.values.sorted() == [1, 2], "per-day counts")
+    try require(spread.byOSVersion["27.0.1"] == 2 && spread.byOSVersion["27.1"] == 1, "counts per OS version")
+    try require(spread.byDeviceModel["Watch7,1"] == 2 && spread.byDeviceModel["Watch7,2"] == 1, "counts per device model")
+
+    // The result carries only counts: no timestamps, ids or values leave the summary.
+    let mirror = Mirror(reflecting: summary).children.map { $0.label ?? "" }
+    try require(!mirror.contains(where: { ["samples", "values", "ids", "timestamps"].contains($0) }),
+                "the summary holds counts only")
+}
+
 private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("Mock flow, persisted history, and closed score", offlineFlow),
     ("TC-026-D synthetic companion payload", watchDemoPayload),
@@ -704,6 +763,7 @@ private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("Observation arriving between request and completion", inFlightMeasurement),
     ("Reobservation recovers a future-dated input", futureObservationRecovery),
     ("Malformed timestamps cannot advance a type cursor", malformedBatchIsolation),
+    ("ADR-009: SDNN context evidence counts only", sdnnContextEvidence),
 ]
 
 let base = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? NSTemporaryDirectory(), isDirectory: true)

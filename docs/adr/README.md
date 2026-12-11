@@ -10,3 +10,4 @@
 - [ADR-006 · 範圍儀表取代分數作為主視覺](ADR-006-range-gauge.md)
 - [ADR-007 · 今日步數作為背景資訊](ADR-007-daily-steps.md)
 - [ADR-008 · 呼吸率與血氧只顯示數值與時間](ADR-008-vitals-display-only.md)
+- [ADR-009 · 真實 SDNN 的情境判定（先取證，方案待證據）](ADR-009-sdnn-context.md)
