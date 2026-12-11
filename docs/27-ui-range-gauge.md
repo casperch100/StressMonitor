@@ -68,3 +68,10 @@
 - iPhone UI 自動化（2026-12-10 已執行）：`StressMonitorUITests` 在 iPhone 17 模擬器 5 項通過，以 Debug 限定的 `-uiTestResetDemo`、`-uiTestScenario` 從空的合成資料開始：今日頁狀態、儀表文字等價與毫秒值、無判斷字樣（TC-010-G）；趨勢頁點與範圍帶的說明、今天未結束（TC-012-T，點不連線以附件截圖目視）；最大字級時可捲動並進入趨勢（TC-019-G）。
 - 待執行：真機最大字級與 VoiceOver 朗讀；深色模式的自動化；灰階辨識；UAT 對「位置」的理解與誤讀。這些項目維持 Tested 之前的狀態，不標為 Verified 或 Validated。
 - 渲染原型與規格見 `mvp/Sources/StressPrototype`，可用 `PrototypeRender` 輸出對照圖。
+
+## App 圖示（工作版，2026-12-11）
+
+- 擁有人於三個原創方案中選擇 A「弧形」：深灰綠底，一條淺色弧線，較亮的一段代表個人參考範圍，白色圓點代表今天，與 App 的範圍儀表同一視覺語言。
+- 沒有數字、文字、愛心或紅綠色，不暗示分數或好壞（BR-19、RQ-009）。弧形外觀可能讓人聯想到儀表，UAT 時觀察是否被讀成「打分數」。
+- iPhone（`iPhone/Assets.xcassets`）與 Watch（`Watch/Assets.xcassets`）各一份 1024×1024、不透明的單一尺寸圖示，由 Xcode 產生各尺寸；兩個 App 的建置產物都含 `Assets.car` 與 `AppIcon`。
+- 這是工作版圖示：docs/01 的正式產品名稱與圖示仍留待產品驗證。深色與染色（tinted）外觀尚未提供。

@@ -24,7 +24,7 @@
 		C00000000000000000000008 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.casperch100.StressMonitor.WatchDemoUITests; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = 4; TEST_TARGET_NAME = StressMonitorWatch; WATCHOS_DEPLOYMENT_TARGET = 10.0; }; name = Release; };
 		B00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressMonitorWatchApp.swift; sourceTree = "<group>"; };
 		B00000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = StressMonitorWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		B00000000000000000000003 = {isa = PBXGroup; children = (B00000000000000000000001); path = Watch; sourceTree = "<group>"; };
+		B00000000000000000000003 = {isa = PBXGroup; children = (B00000000000000000000001, E00000000000000000000003); path = Watch; sourceTree = "<group>"; };
 		B00000000000000000000004 = {isa = PBXBuildFile; fileRef = B00000000000000000000001; };
 		B00000000000000000000005 = {isa = PBXBuildFile; productRef = B00000000000000000000006; };
 		B00000000000000000000006 = {isa = XCSwiftPackageProductDependency; package = A00000000000000000000021; productName = StressWatchUI; };
@@ -36,7 +36,7 @@
 		B00000000000000000000012 /* StressMonitorWatch */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = B00000000000000000000014;
-			buildPhases = (B00000000000000000000007, B00000000000000000000008);
+			buildPhases = (B00000000000000000000007, B00000000000000000000008, E00000000000000000000005);
 			buildRules = ();
 			dependencies = ();
 			name = StressMonitorWatch;
@@ -50,6 +50,7 @@
 		B00000000000000000000015 = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -70,6 +71,7 @@
 		B00000000000000000000016 = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -92,6 +94,8 @@
 		A00000000000000000000010 /* StressMonitorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000006; };
 		A00000000000000000000011 /* StressUI in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000022; };
 		A00000000000000000000024 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000023; };
+		E00000000000000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000001; };
+		E00000000000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000003; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -100,6 +104,8 @@
 		A00000000000000000000008 /* StressMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = StressMonitor.entitlements; sourceTree = "<group>"; };
 		A00000000000000000000009 /* StressMonitor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StressMonitor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00000000000000000000023 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		E00000000000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E00000000000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -109,7 +115,7 @@
 /* Begin PBXGroup section */
 		A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000005, B00000000000000000000003, A00000000000000000000004); sourceTree = "<group>"; };
 		A00000000000000000000004 /* Products */ = {isa = PBXGroup; children = (A00000000000000000000009, B00000000000000000000002, C00000000000000000000003, D00000000000000000000003); name = Products; sourceTree = "<group>"; };
-		A00000000000000000000005 /* iPhone */ = {isa = PBXGroup; children = (A00000000000000000000006, A00000000000000000000007, A00000000000000000000008, A00000000000000000000023); path = iPhone; sourceTree = "<group>"; };
+		A00000000000000000000005 /* iPhone */ = {isa = PBXGroup; children = (A00000000000000000000006, A00000000000000000000007, A00000000000000000000008, A00000000000000000000023, E00000000000000000000001); path = iPhone; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -162,7 +168,8 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXResourcesBuildPhase section */
-		A00000000000000000000014 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000024); runOnlyForDeploymentPostprocessing = 0; };
+		E00000000000000000000005 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (E00000000000000000000004); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000014 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000024, E00000000000000000000002); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -193,6 +200,7 @@
 		A00000000000000000000019 /* Debug target */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = iPhone/StressMonitor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -212,6 +220,7 @@
 		A00000000000000000000020 /* Release target */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = iPhone/StressMonitor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
