@@ -65,6 +65,7 @@
     <element identifier="DO16" xsi:type="DataObject"><name xml:lang="zh-Hant">Daily Steps</name><documentation xml:lang="zh-Hant">當地日曆日截至查詢時間的步數累計。責任：提供背景資訊，不進入評估。</documentation></element>
     <element identifier="DO17" xsi:type="DataObject"><name xml:lang="zh-Hant">Respiratory Rate</name><documentation xml:lang="zh-Hant">呼吸率樣本。責任：提供獨立時點，只顯示數值與時間。</documentation></element>
     <element identifier="DO18" xsi:type="DataObject"><name xml:lang="zh-Hant">Blood Oxygen</name><documentation xml:lang="zh-Hant">血氧飽和度樣本。責任：提供獨立時點，只顯示數值與時間。</documentation></element>
+    <element identifier="DO19" xsi:type="DataObject"><name xml:lang="zh-Hant">Reading Guide</name><documentation xml:lang="zh-Hant">各數據的固定說明。責任：教使用者怎麼讀，不判斷好壞。</documentation></element>
     <element identifier="DEV01" xsi:type="Device"><name xml:lang="zh-Hant">iPhone</name><documentation xml:lang="zh-Hant">承載 iOS 與 App 的實體裝置。責任：提供本機運算及呈現。</documentation></element>
     <element identifier="DEV02" xsi:type="Device"><name xml:lang="zh-Hant">Apple Watch</name><documentation xml:lang="zh-Hant">主要生理樣本來源。責任：在 Apple 平台管理下記錄與同步。</documentation></element>
     <element identifier="TF01" xsi:type="TechnologyFunction"><name xml:lang="zh-Hant">Apple Health 本機資料存取</name><documentation xml:lang="zh-Hant">Apple 提供的 HealthKit 授權及資料行為。責任：執行查詢與權限隔離。</documentation></element>
@@ -208,5 +209,7 @@
     <relationship identifier="REL133" xsi:type="Access" source="AF02" target="DO18" accessType="Write"><name xml:lang="zh-Hant">取得與正規化</name></relationship>
     <relationship identifier="REL134" xsi:type="Access" source="AF07" target="DO17" accessType="Read"><name xml:lang="zh-Hant">組合 Today</name></relationship>
     <relationship identifier="REL135" xsi:type="Access" source="AF07" target="DO18" accessType="Read"><name xml:lang="zh-Hant">組合 Today</name></relationship>
+    <relationship identifier="REL136" xsi:type="Access" source="AF07" target="DO19" accessType="Read"><name xml:lang="zh-Hant">今日頁開啟說明</name></relationship>
+    <relationship identifier="REL137" xsi:type="Access" source="AS08" target="DO19" accessType="Read"><name xml:lang="zh-Hant">設定頁開啟說明</name></relationship>
   </relationships>
 </model>
