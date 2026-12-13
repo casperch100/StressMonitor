@@ -166,8 +166,8 @@ final class StressMonitorUITests: XCTestCase {
 
     // MARK: - TC-025
 
-    /// RQ-025, BR-25. One tap saves a feeling, tags are optional, the trend chart shows it on its own lane,
-    /// and it can be deleted. Each launch starts from an empty local store.
+    /// RQ-025, BR-25 (revised 2026-12-13). One tap saves with feedback; tags and a new number edit the same entry;
+    /// 完成 folds the card and hides 1–5 for the cooldown; 修改 reopens it; the trend chart shows it; it can be deleted.
     @MainActor
     func testFeelingIsSavedTaggedAndShownOnTrends() throws {
         let app = launch()
@@ -184,20 +184,40 @@ final class StressMonitorUITests: XCTestCase {
         scrollUntilHittable(app, meeting)
         meeting.tap()
         XCTAssertTrue(waitUntil(5) { meeting.isSelected }, "標籤沒有被選取")
+        let two = app.buttons["feeling.level.2"]
+        scrollUntilHittable(app, two)
+        two.tap()
+        XCTAssertTrue(waitUntil(5) { self.element(app, id: "feeling.saved").label.contains("感受 2") }, "改數字沒有改到同一筆")
         assertNoJudgement(app)
-        attachScreenshot(app, "feeling-saved")
+        attachScreenshot(app, "feeling-editor")
+
+        let done = app.buttons["feeling.done"]
+        scrollUntilHittable(app, done)
+        done.tap()
+        let folded = element(app, id: "feeling.collapsed")
+        XCTAssertTrue(folded.waitForExistence(timeout: 5), "按完成後沒有收起")
+        XCTAssertTrue(folded.label.contains("記下了 2") && folded.label.contains("開會"), folded.label)
+        XCTAssertFalse(app.buttons["feeling.level.3"].exists, "冷卻期間不應出現 1–5")
+        XCTAssertTrue(app.staticTexts["3 分鐘後可以再記一筆。"].exists)
+        attachScreenshot(app, "feeling-folded")
 
         tab(app, "趨勢").tap()
         let lane = element(app, id: "feelingLane")
         XCTAssertTrue(lane.waitForExistence(timeout: 10), "趨勢頁沒有感受時間軸")
-        XCTAssertTrue(lane.label.contains("感受 4"), lane.label)
+        XCTAssertTrue(lane.label.contains("感受 2"), lane.label)
+        XCTAssertFalse(lane.label.contains("感受 4"), "修改不應新增一筆")
         attachScreenshot(app, "trends-feeling")
 
         tab(app, "今日").tap()
+        let edit = app.buttons["feeling.edit"]
+        scrollUntilHittable(app, edit)
+        edit.tap()
+        XCTAssertTrue(element(app, id: "feeling.saved").waitForExistence(timeout: 5), "修改沒有打開")
         let delete = app.buttons["刪除這筆"]
         scrollUntilHittable(app, delete)
         delete.tap()
-        XCTAssertFalse(element(app, id: "feeling.saved").waitForExistence(timeout: 2), "刪除後仍顯示")
+        XCTAssertTrue(app.buttons["feeling.level.4"].waitForExistence(timeout: 5), "刪除後應可重新記錄")
+        XCTAssertFalse(element(app, id: "feeling.collapsed").exists)
         tab(app, "趨勢").tap()
         XCTAssertFalse(element(app, id: "feelingLane").waitForExistence(timeout: 3), "刪除後趨勢頁仍有感受")
     }

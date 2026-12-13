@@ -16,6 +16,8 @@ private final class AppModel: ObservableObject {
     @Published private(set) var feelings: [FeelingEntry] = []
     @Published private(set) var lastFeeling: FeelingEntry?
     @Published private(set) var feelingFailed = false
+    /// BR-25. True while the just-saved (or reopened) entry shows its tags and the 完成 button.
+    @Published private(set) var feelingEditing = false
     private let feelingLog: FeelingLog?
     private let demo: MVPService?
     private let live: MVPService?
@@ -68,7 +70,11 @@ private final class AppModel: ObservableObject {
 
     func loadFeelings() async {
         guard let feelingLog else { return }
-        do { feelings = try await feelingLog.entries(); feelingFailed = false } catch { feelingFailed = true }
+        do {
+            feelings = try await feelingLog.entries()
+            lastFeeling = feelings.last
+            feelingFailed = false
+        } catch { feelingFailed = true }
     }
 
     /// Tapping a level saves at once.
@@ -77,9 +83,23 @@ private final class AppModel: ObservableObject {
         do {
             lastFeeling = try await feelingLog.record(level: level, at: Date())
             feelings = try await feelingLog.entries()
+            feelingEditing = lastFeeling != nil
             feelingFailed = false
         } catch { feelingFailed = true }
     }
+
+    /// BR-25. Within the cooldown a new number edits the same entry.
+    func updateFeelingLevel(_ level: Int, for entry: FeelingEntry) async {
+        guard let feelingLog else { return }
+        do {
+            try await feelingLog.updateLevel(level, for: entry.id)
+            feelings = try await feelingLog.entries()
+            lastFeeling = feelings.first { $0.id == entry.id }
+        } catch { feelingFailed = true }
+    }
+
+    func editFeeling() { if lastFeeling != nil { feelingEditing = true } }
+    func finishFeeling() { feelingEditing = false }
 
     func setTags(_ tags: Set<FeelingTag>, for entry: FeelingEntry) async {
         guard let feelingLog else { return }
@@ -96,6 +116,7 @@ private final class AppModel: ObservableObject {
             try await feelingLog.delete(entry.id)
             feelings = try await feelingLog.entries()
             if lastFeeling?.id == entry.id { lastFeeling = nil }
+            feelingEditing = false
         } catch { feelingFailed = true }
     }
 
@@ -185,7 +206,7 @@ private final class AppModel: ObservableObject {
         dashboard = await service.clear()
         // BR-25. Clearing local records removes feelings too.
         if let feelingLog {
-            do { try await feelingLog.clear(); feelings = []; lastFeeling = nil } catch { feelingFailed = true }
+            do { try await feelingLog.clear(); feelings = []; lastFeeling = nil; feelingEditing = false } catch { feelingFailed = true }
         }
     }
 }
@@ -364,10 +385,13 @@ public struct StressRootView: View {
                                 .overlay(alignment: .topTrailing) { GuideButton(.oxygenSaturation) }
                         }
                         .padding(.top, 20)
-                        stepsRow(dashboard.steps)
-                            .padding(.trailing, 30)
-                            .overlay(alignment: .topTrailing) { GuideButton(.steps) }
-                            .padding(.top, 20)
+                        HStack(alignment: .top, spacing: 16) {
+                            stepsRow(dashboard.steps)
+                                .padding(.trailing, 30)
+                                .overlay(alignment: .topTrailing) { GuideButton(.steps) }
+                            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                        }
+                        .padding(.top, 20)
                     }
                     Button("查看近 7 天") { tab = .trends }
                         .font(.body).padding(.top, 32)
@@ -480,61 +504,113 @@ private struct DataSourceNote: View {
     }
 }
 
-/// RQ-025, BR-25 (ADR-010). Five buttons; a tap saves. Tags are optional afterwards. Nothing is judged or reminded.
+/// RQ-025, BR-25 (ADR-010, revised 2026-12-13). A tap saves with clear feedback; tags are optional; 完成 folds the
+/// card into one confirming line. For three minutes there is no new entry, only 修改 of the same one.
 private struct FeelingCard: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("記錄現在的感受").font(.headline).accessibilityAddTraits(.isHeader)
-            HStack(spacing: 10) {
-                ForEach(Array(FeelingEntry.levels), id: \.self) { level in
-                    Button { Task { await model.recordFeeling(level) } } label: {
-                        Text("\(level)").font(.title3.weight(.semibold)).monospacedDigit()
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityLabel("感受 \(level)")
-                    .accessibilityIdentifier("feeling.level.\(level)")
+        TimelineView(.periodic(from: .now, by: 5)) { context in
+            VStack(alignment: .leading, spacing: 10) {
+                Text("記錄現在的感受").font(.headline).accessibilityAddTraits(.isHeader)
+                let latest = model.feelings.last
+                if model.feelingEditing, let entry = model.lastFeeling {
+                    editor(entry, now: context.date)
+                } else if let latest, FeelingCooldown.isActive(latest: latest.recordedAt, now: context.date) {
+                    collapsed(latest, now: context.date)
+                } else {
+                    levels(selected: nil) { level in Task { await model.recordFeeling(level) } }
+                    ends
                 }
-            }
-            HStack {
-                Text("1 " + FeelingText.lowEnd)
-                Spacer()
-                Text("5 " + FeelingText.highEnd)
-            }
-            .font(.caption).foregroundStyle(.secondary)
-            if model.feelingFailed {
-                Text("剛剛沒存成功，請再點一次。").font(.footnote).foregroundStyle(.secondary)
-            }
-            if let entry = model.lastFeeling {
-                Text("已記下 " + FeelingText.entry(entry, now: Date()))
-                    .font(.subheadline)
-                    .accessibilityIdentifier("feeling.saved")
-                Text("想多記一點的話（可不選）").font(.footnote).foregroundStyle(.secondary)
-                ForEach(FeelingTag.Group.allCases, id: \.self) { group in
-                    HStack(spacing: 8) {
-                        Text(FeelingText.title(group)).font(.caption).foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
-                        ForEach(FeelingTag.allCases.filter { $0.group == group }, id: \.self) { tag in
-                            let on = entry.tags.contains(tag)
-                            Button {
-                                var tags = entry.tags
-                                if on { tags.remove(tag) } else { tags.insert(tag) }
-                                Task { await model.setTags(tags, for: entry) }
-                            } label: {
-                                Text(FeelingText.title(tag)).font(.caption)
-                            }
-                            .buttonStyle(.bordered)
-                            .tint(on ? Color.accentColor : Color.secondary)
-                            .accessibilityAddTraits(on ? .isSelected : [])
-                            .accessibilityIdentifier("feeling.tag.\(tag.rawValue)")
-                        }
-                    }
+                if model.feelingFailed {
+                    Text("剛剛沒存成功，請再點一次。").font(.footnote).foregroundStyle(.secondary)
                 }
-                Button("刪除這筆", role: .destructive) { Task { await model.deleteFeeling(entry) } }
-                    .font(.footnote)
             }
         }
+        .sensoryFeedback(.success, trigger: model.lastFeeling?.id)
+        .onDisappear { model.finishFeeling() }
+    }
+
+    private func levels(selected: Int?, tap: @escaping (Int) -> Void) -> some View {
+        HStack(spacing: 10) {
+            ForEach(Array(FeelingEntry.levels), id: \.self) { level in
+                let on = level == selected
+                Button { tap(level) } label: {
+                    Text("\(level)").font(.title3.weight(.semibold)).monospacedDigit()
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                }
+                .buttonStyle(.bordered)
+                .tint(on ? Color.accentColor : nil)
+                .overlay { if on { Capsule().stroke(Color.accentColor, lineWidth: 2) } }
+                .accessibilityLabel("感受 \(level)")
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier("feeling.level.\(level)")
+            }
+        }
+    }
+
+    private var ends: some View {
+        HStack {
+            Text("1 " + FeelingText.lowEnd)
+            Spacer()
+            Text("5 " + FeelingText.highEnd)
+        }
+        .font(.caption).foregroundStyle(.secondary)
+    }
+
+    @ViewBuilder
+    private func editor(_ entry: FeelingEntry, now: Date) -> some View {
+        Label("已記下 " + FeelingText.entry(entry, now: now), systemImage: "checkmark.circle.fill")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.accentColor)
+            .accessibilityIdentifier("feeling.saved")
+        Text("要改數字的話，直接點：").font(.footnote).foregroundStyle(.secondary)
+        levels(selected: entry.level) { level in Task { await model.updateFeelingLevel(level, for: entry) } }
+        ends
+        Text("想多記一點的話（可不選）").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
+        ForEach(FeelingTag.Group.allCases, id: \.self) { group in
+            HStack(spacing: 8) {
+                Text(FeelingText.title(group)).font(.caption).foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
+                ForEach(FeelingTag.allCases.filter { $0.group == group }, id: \.self) { tag in
+                    let on = entry.tags.contains(tag)
+                    Button {
+                        var tags = entry.tags
+                        if on { tags.remove(tag) } else { tags.insert(tag) }
+                        Task { await model.setTags(tags, for: entry) }
+                    } label: {
+                        Text(FeelingText.title(tag)).font(.caption)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(on ? Color.accentColor : Color.secondary)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityIdentifier("feeling.tag.\(tag.rawValue)")
+                }
+            }
+        }
+        HStack {
+            Button("刪除這筆", role: .destructive) { Task { await model.deleteFeeling(entry) } }
+                .font(.footnote)
+            Spacer()
+            Button("完成") { model.finishFeeling() }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("feeling.done")
+        }
+        .padding(.top, 4)
+    }
+
+    @ViewBuilder
+    private func collapsed(_ entry: FeelingEntry, now: Date) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
+            Text(FeelingText.summary(entry, now: now))
+                .font(.subheadline)
+                .accessibilityIdentifier("feeling.collapsed")
+            Spacer()
+            Button("修改") { model.editFeeling() }
+                .font(.subheadline)
+                .accessibilityIdentifier("feeling.edit")
+        }
+        Text("3 分鐘後可以再記一筆。").font(.caption).foregroundStyle(.secondary)
     }
 }
 
@@ -552,6 +628,8 @@ private struct GuideButton: View {
         .foregroundStyle(.secondary)
         .accessibilityLabel("說明：\(ReadingGuide.entry(topic).title)")
         .accessibilityIdentifier("guide.\(topic.rawValue)")
+        // Centre the 28 pt tap target on the footnote label line beside it.
+        .alignmentGuide(.top) { $0[.top] + 6 }
         .sheet(isPresented: $open) { ReadingGuideSheet(topics: [topic]) }
     }
 }

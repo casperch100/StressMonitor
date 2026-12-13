@@ -30,6 +30,17 @@ public actor FeelingLog {
         return entry
     }
 
+    /// BR-25. Editing within the cooldown changes the same entry's level; its id and time stay.
+    @discardableResult
+    public func updateLevel(_ level: Int, for id: UUID) throws -> FeelingEntry? {
+        var all = try store.load()
+        guard let index = all.firstIndex(where: { $0.id == id }),
+              let edited = FeelingEntry(id: id, recordedAt: all[index].recordedAt, level: level, tags: all[index].tags) else { return nil }
+        all[index] = edited
+        try store.save(all)
+        return edited
+    }
+
     public func setTags(_ tags: Set<FeelingTag>, for id: UUID) throws {
         var all = try store.load()
         guard let index = all.firstIndex(where: { $0.id == id }) else { return }
@@ -43,5 +54,17 @@ public actor FeelingLog {
 
     public func clear() throws {
         try store.save([])
+    }
+}
+
+/// BR-25 (2026-12-13). After an entry, the 1–5 buttons stay hidden for three minutes so one moment is one entry.
+/// An interface rule against double entries, not a health parameter.
+public enum FeelingCooldown {
+    public static let seconds: TimeInterval = 180
+
+    public static func isActive(latest: Date?, now: Date) -> Bool {
+        guard let latest else { return false }
+        let elapsed = now.timeIntervalSince(latest)
+        return elapsed >= 0 && elapsed < seconds
     }
 }

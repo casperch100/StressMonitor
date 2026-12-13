@@ -36,4 +36,11 @@ public enum FeelingText {
     public static func entry(_ entry: FeelingEntry, now: Date) -> String {
         "\(String(localized: "感受")) \(entry.level) · \(DisplayTime.text(entry.recordedAt, now: now))"
     }
+
+    /// BR-25. The folded line: "今天 下午 4:08 記下了 4 · 開會、沒睡好".
+    public static func summary(_ entry: FeelingEntry, now: Date) -> String {
+        let tags = FeelingTag.allCases.filter { entry.tags.contains($0) }.map { title($0) }
+        let head = "\(DisplayTime.text(entry.recordedAt, now: now)) \(String(localized: "記下了")) \(entry.level)"
+        return tags.isEmpty ? head : head + " · " + tags.joined(separator: "、")
+    }
 }

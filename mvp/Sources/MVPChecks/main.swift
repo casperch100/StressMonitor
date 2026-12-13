@@ -817,6 +817,18 @@ private func feelingLog(_ disk: LocalStore) async throws {
     let stored = try await reopened.entries()
     try require(stored.count == 2 && stored.first?.tags == [.meeting, .poorSleep], "entries and tags survive a reopen")
     try require(try await reopened.entries(from: start.addingTimeInterval(1), to: start.addingTimeInterval(7_200)).map(\.id) == [second.id], "range query")
+    // BR-25 (2026-12-13). Editing changes the same entry; its time and id stay.
+    guard let edited = try await reopened.updateLevel(5, for: second.id) else { throw Failure(description: "edit failed") }
+    try require(edited.id == second.id && edited.level == 5 && edited.recordedAt == second.recordedAt, "edit keeps the entry and its time")
+    try require(try await reopened.entries().count == 2, "editing does not add an entry")
+    try require(try await reopened.updateLevel(0, for: second.id) == nil, "an invalid edit is refused")
+    try require(try await reopened.entries().last?.level == 5, "a refused edit changes nothing")
+    // BR-25. The 3-minute cooldown is measured from the latest entry.
+    try require(FeelingCooldown.seconds == 180, "cooldown is three minutes")
+    try require(FeelingCooldown.isActive(latest: start, now: start.addingTimeInterval(179)), "179 s is still cooling down")
+    try require(!FeelingCooldown.isActive(latest: start, now: start.addingTimeInterval(180)), "180 s ends the cooldown")
+    try require(!FeelingCooldown.isActive(latest: nil, now: start), "no entry, no cooldown")
+    try require(!FeelingCooldown.isActive(latest: start.addingTimeInterval(60), now: start), "an entry in the future does not lock input")
     try await reopened.delete(first.id)
     try require(try await reopened.entries().map(\.id) == [second.id], "one entry can be deleted")
     try await reopened.clear()
