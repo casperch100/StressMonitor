@@ -13,7 +13,7 @@
 | Bundle ID | `com.casperch100.StressMonitor`，目前專案值，待 Team／App ID 核驗。 |
 | SKU | `stressmonitor-ios`，本機提案，待確認唯一與留存規則。 |
 | Primary Category | Health & Fitness，候選。 |
-| Version／Build | `0.3.0 (1)`，目前專案值，依實際 Archive 與上傳紀錄確認。 |
+| Version／Build | `0.4.0 (2)`，目前專案值，依實際 Archive 與上傳紀錄確認。 |
 | Pricing／Availability | 免費。首發地區待核准，可先審查台灣。核對 Apple silicon Mac／Apple Vision Pro 相容性與地區開關。若選 EU，另確認適用的 DSA trader 資料。 |
 | Age Rating | 待依最終版本填答 App Store Connect 問卷。以一般健康內容評估 Health or Wellness Topics。核對醫療或治療資訊、無廣告、無帳號及無不受限網頁存取的實際功能；評級由 Apple 欄位結果決定。 |
 | Content Rights／EULA | 核對名稱、文字、圖示與螢幕圖權利。可先比較 Apple 標準 EULA 是否適用，待擁有人確認。 |

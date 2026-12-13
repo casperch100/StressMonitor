@@ -988,7 +988,7 @@ private struct SettingsView: View {
                     Text("本 App 顯示的 HRV 採 SDNN，單位是毫秒。參考文獻包括 ESC／NASPE Task Force（1996）、Shaffer & Ginsberg（2017）及 Kim 等人（2018）。")
                         .font(.footnote)
                 }
-                Text("版本 \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0")")
+                Text("版本 \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.4.0")")
                     .font(.footnote)
             }
         }
