@@ -226,13 +226,15 @@ public struct StressRootView: View {
                             Text(value.formatted(.number.precision(.fractionLength(0...1))))
                                 .font(.title.weight(.regular)).monospacedDigit()
                             Text("毫秒").font(.subheadline).foregroundStyle(.secondary)
+                            GuideButton(.hrv)
                             Spacer()
                             if let measured = current.measuredAt {
                                 Text(DisplayTime.text(measured, now: Date())).font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
-                        .accessibilityElement(children: .combine)
+                        .accessibilityElement(children: .contain)
                         .padding(.top, 8)
+                        GuideLink(.gauge).padding(.top, 6)
                     } else if let measured = current.measuredAt {
                         Text("量測時間 \(DisplayTime.text(measured, now: Date()))")
                             .font(.subheadline).foregroundStyle(.secondary).padding(.top, 16)
@@ -240,6 +242,8 @@ public struct StressRootView: View {
                     // BR-09. Every assessment keeps one understandable reason.
                     Text(current.reason.explanation)
                         .font(.subheadline).foregroundStyle(.secondary).padding(.top, 16)
+                    // RQ-040. Teaches how to read the numbers on this page; never judges them.
+                    GuideLink(nil).padding(.top, 10)
                     if current.baseline != nil || (!gauge.isVisible && current.value != nil) {
                         DisclosureGroup("查看比較依據") {
                             VStack(alignment: .leading, spacing: 10) {
@@ -268,17 +272,23 @@ public struct StressRootView: View {
                     Divider().padding(.top, 36)
                     HStack(alignment: .top, spacing: 16) {
                         SampleLine("心率", sample: dashboard.paused ? nil : dashboard.heartRate)
+                            .overlay(alignment: .topTrailing) { GuideButton(.heartRate) }
                         SampleLine("靜息心率", sample: dashboard.paused ? nil : dashboard.restingHeartRate)
+                            .overlay(alignment: .topTrailing) { GuideButton(.restingHeartRate) }
                     }
                     .padding(.top, 20)
                     // BR-21. Respiration and blood oxygen: a value, a unit and a time, never a judgement.
                     if !dashboard.paused {
                         HStack(alignment: .top, spacing: 16) {
                             VitalLine("呼吸率", kind: .respiratoryRate, sample: dashboard.respiratoryRate)
+                                .overlay(alignment: .topTrailing) { GuideButton(.respiratoryRate) }
                             VitalLine("血氧飽和度", kind: .oxygenSaturation, sample: dashboard.oxygenSaturation)
+                                .overlay(alignment: .topTrailing) { GuideButton(.oxygenSaturation) }
                         }
                         .padding(.top, 20)
-                        stepsRow(dashboard.steps).padding(.top, 20)
+                        stepsRow(dashboard.steps)
+                            .overlay(alignment: .topTrailing) { GuideButton(.steps) }
+                            .padding(.top, 20)
                     }
                     Button("查看近 7 天") { tab = .trends }
                         .font(.body).padding(.top, 32)
@@ -417,6 +427,98 @@ private struct DataSourceNote: View {
         case .appleHealth:
             Label("資料來源：Apple 健康", systemImage: "heart.text.clipboard")
                 .font(.subheadline).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// RQ-040, BR-22, docs/31. A small info button that opens one topic of the reading guide.
+private struct GuideButton: View {
+    let topic: ReadingGuide.Topic
+    @State private var open = false
+    init(_ topic: ReadingGuide.Topic) { self.topic = topic }
+
+    var body: some View {
+        Button { open = true } label: {
+            Image(systemName: "info.circle").font(.footnote).frame(minWidth: 28, minHeight: 28)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+        .accessibilityLabel("說明：\(ReadingGuide.entry(topic).title)")
+        .accessibilityIdentifier("guide.\(topic.rawValue)")
+        .sheet(isPresented: $open) { ReadingGuideSheet(topics: [topic]) }
+    }
+}
+
+/// A text link: one topic, or the whole guide when `topic` is nil.
+private struct GuideLink: View {
+    let topic: ReadingGuide.Topic?
+    @State private var open = false
+    init(_ topic: ReadingGuide.Topic?) { self.topic = topic }
+
+    var body: some View {
+        Button { open = true } label: {
+            Label(topic.map { ReadingGuide.entry($0).title } ?? "怎麼讀這些數字", systemImage: "info.circle")
+                .font(.subheadline)
+        }
+        .accessibilityIdentifier("guideLink.\(topic?.rawValue ?? "all")")
+        .sheet(isPresented: $open) { ReadingGuideSheet(topics: topic.map { [$0] } ?? ReadingGuide.Topic.allCases) }
+    }
+}
+
+private struct ReadingGuideSheet: View {
+    let topics: [ReadingGuide.Topic]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    ForEach(topics) { topic in GuideEntryView(entry: ReadingGuide.entry(topic)) }
+                    Text(ReadingGuide.reminder).font(.footnote).foregroundStyle(.secondary)
+                    let used = ReadingGuide.sources.filter { source in topics.contains { ReadingGuide.entry($0).sources.contains(source) } }
+                    if !used.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("來源").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                            ForEach(used) { source in
+                                Text("[\(source.id)] \(source.title)").font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: 640, alignment: .leading)
+                .padding(24)
+            }
+            .background(Paper())
+            .navigationTitle(topics.count == 1 ? ReadingGuide.entry(topics[0]).title : "怎麼讀這些數字")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
+        }
+        .accessibilityIdentifier("guideSheet")
+    }
+}
+
+private struct GuideEntryView: View {
+    let entry: ReadingGuide.Entry
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(entry.title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            section("這是什麼", entry.whatItIs)
+            section("怎麼看", entry.howToRead)
+            if let influences = entry.influences { section("可能影響它的事", influences) }
+            if !entry.sources.isEmpty {
+                Text("來源 " + entry.sources.map { "[\($0.id)]" }.joined(separator: " "))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func section(_ title: LocalizedStringKey, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            Text(text).font(.body).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -751,9 +853,9 @@ private struct SettingsView: View {
                 Button("清除這個來源的本機紀錄", role: .destructive) { confirmClear = true }.disabled(model.busy)
             }
             Section("怎麼看 HRV") {
-                Text("每次心跳之間的時間會有變化。HRV（心率變異性）描述這些間隔的變化程度，呼吸、睡眠和活動都可能影響它。")
-                Text("HRV 可用來觀察身體變化。判斷心理壓力或疾病需要其他資訊。0–100 分數尚未啟用。")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                // RQ-040, BR-22. The same guide as on Today, so there is only one explanation to keep right.
+                GuideLink(nil)
+                Text("0–100 分數尚未啟用。").font(.subheadline).foregroundStyle(.secondary)
                 DisclosureGroup("量測方法與科學參考") {
                     Text("本 App 顯示的 HRV 採 SDNN，單位是毫秒。參考文獻包括 ESC／NASPE Task Force（1996）、Shaffer & Ginsberg（2017）及 Kim 等人（2018）。")
                         .font(.footnote)

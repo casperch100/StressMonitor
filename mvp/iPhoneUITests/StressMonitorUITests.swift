@@ -127,6 +127,37 @@ final class StressMonitorUITests: XCTestCase {
 
     // MARK: - Helpers
 
+    // MARK: - TC-040
+
+    /// RQ-040, BR-22. An info button opens a topic of the reading guide: what it is, how to read it,
+    /// what can affect it and the shared reminder, without judgement words. The general link lists every topic.
+    @MainActor
+    func testReadingGuideOpensAndCloses() throws {
+        let app = launch()
+        XCTAssertTrue(app.staticTexts["和平常差不多"].waitForExistence(timeout: 20))
+        let info = element(app, id: "guide.hrv")
+        XCTAssertTrue(info.waitForExistence(timeout: 5), "HRV 旁沒有說明按鈕")
+        info.tap()
+        XCTAssertTrue(app.staticTexts["這是什麼"].waitForExistence(timeout: 5), "說明卡片沒有打開")
+        XCTAssertTrue(app.staticTexts["怎麼看"].exists)
+        XCTAssertTrue(app.staticTexts["可能影響它的事"].exists)
+        XCTAssertTrue(element(app, labelContaining: "不一定比較好").exists, "HRV 說明缺少「比較高不一定比較好」")
+        XCTAssertTrue(element(app, labelContaining: "不是醫療檢測").exists, "缺少共同提醒")
+        for word in ["正常", "異常", "偏低", "偏高", "分數"] {
+            XCTAssertFalse(element(app, labelContaining: word).exists, "說明不應出現「\(word)」")
+        }
+        attachScreenshot(app, "guide-hrv")
+        app.buttons["完成"].tap()
+        XCTAssertFalse(app.staticTexts["可能影響它的事"].waitForExistence(timeout: 2), "說明卡片沒有關閉")
+
+        let all = element(app, id: "guideLink.all")
+        scrollUntilHittable(app, all)
+        all.tap()
+        XCTAssertTrue(app.navigationBars["怎麼讀這些數字"].waitForExistence(timeout: 5), "沒有完整說明")
+        attachScreenshot(app, "guide-all")
+        app.buttons["完成"].tap()
+    }
+
     @MainActor
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()

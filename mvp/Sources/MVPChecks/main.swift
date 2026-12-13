@@ -744,6 +744,33 @@ private func sdnnContextEvidence(_: LocalStore) async throws {
                 "the summary holds counts only")
 }
 
+
+/// TC-040, BR-22, docs/31. The reading guide teaches how to read a number; it never judges one.
+private func readingGuide(_: LocalStore) async throws {
+    let banned = ["正常", "異常", "健康的", "不健康", "分數", "壓力大", "要注意", "別擔心", "放輕鬆", "偏高", "偏低", "危險", "這次", "%"]
+    for topic in ReadingGuide.Topic.allCases {
+        let entry = ReadingGuide.entry(topic)
+        let body = [entry.whatItIs, entry.howToRead, entry.influences ?? ""].joined()
+        try require(!entry.title.isEmpty && !entry.whatItIs.isEmpty && !entry.howToRead.isEmpty, "\(topic) has what it is and how to read")
+        for word in banned { try require(!body.contains(word) && !entry.title.contains(word), "\(topic) avoids \(word)") }
+        try require(body.rangeOfCharacter(from: .decimalDigits) == nil, "\(topic) gives no number or range")
+        for source in entry.sources {
+            try require(ReadingGuide.sources.contains(source) && !source.title.isEmpty, "\(topic) cites a listed source by name")
+        }
+    }
+    for topic in [ReadingGuide.Topic.hrv, .restingHeartRate, .respiratoryRate, .oxygenSaturation] {
+        let entry = ReadingGuide.entry(topic)
+        try require(entry.influences != nil && !entry.sources.isEmpty, "\(topic) names what can affect it, with sources")
+    }
+    try require(Set(ReadingGuide.entry(.hrv).sources.map(\.id)) == ["S1", "S2"], "HRV cites the review and Apple's vitals page")
+    try require(ReadingGuide.entry(.oxygenSaturation).sources.map(\.id) == ["S3"], "blood oxygen cites Apple's Blood Oxygen page")
+    try require(ReadingGuide.entry(.hrv).howToRead.contains("不一定比較好"), "HRV says higher is not always better")
+    try require(ReadingGuide.entry(.gauge).howToRead.contains("不代表好或壞"), "the gauge says position is not good or bad")
+    try require(ReadingGuide.entry(.respiratoryRate).howToRead.contains("昨晚"), "respiration says the latest value is often last night (BR-11)")
+    try require(ReadingGuide.reminder.contains("不是醫療檢測") && ReadingGuide.reminder.contains("醫師"), "the shared reminder")
+    try require(Set(ReadingGuide.sources.map(\.id)) == ["S1", "S2", "S3"], "three verified sources")
+}
+
 private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("Mock flow, persisted history, and closed score", offlineFlow),
     ("TC-026-D synthetic companion payload", watchDemoPayload),
@@ -764,6 +791,7 @@ private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("Reobservation recovers a future-dated input", futureObservationRecovery),
     ("Malformed timestamps cannot advance a type cursor", malformedBatchIsolation),
     ("ADR-009: SDNN context evidence counts only", sdnnContextEvidence),
+    ("TC-040: the reading guide teaches without judging", readingGuide),
 ]
 
 let base = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? NSTemporaryDirectory(), isDirectory: true)
