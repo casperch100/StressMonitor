@@ -427,9 +427,20 @@ private func freshnessWording(_ disk: LocalStore) async throws {
         let title: String = status.title
         try require(!title.contains("這次"), "\(status) title does not say 這次: \(title)")
     }
-    try require(Status.contextExcluded.title == "這筆量測暫不比較", "context excluded wording")
-    try require(Status.policyUnavailable.title == "這筆先看量測數字", "policy unavailable wording")
-    try require(AssessmentText.summary(status: .ready, direction: .within) == "和平常差不多", "within wording unchanged")
+    try require(Status.contextExcluded.title == "這筆先不拿來比較", "context excluded wording")
+    try require(Status.policyUnavailable.title == "先看看這筆數字", "policy unavailable wording")
+    try require(AssessmentText.summary(status: .ready, direction: .within) == "跟你平常差不多", "within wording (2026-12-13 rewrite)")
+    // docs/27 (2026-12-13). The approved rewrite: plain, second person, still no judgement or reassurance.
+    let approved: [Status: String] = [.paused: "讀取先暫停了", .sourceUnavailable: "目前拿不到資料", .unavailable: "剛剛沒更新成功",
+        .noVisibleSamples: "還沒有量測可以看", .invalidData: "這筆資料先不解讀", .stale: "這是一陣子前的量測",
+        .buildingBaseline: "還在認識你的平常", .ready: "可以跟你平常比了"]
+    for (status, text) in approved { try require(status.title == text, "\(status) wording") }
+    try require(AssessmentText.summary(status: .ready, direction: .below) == "比你平常低"
+        && AssessmentText.summary(status: .ready, direction: .above) == "比你平常高", "direction wording")
+    for status in [Status.paused, .sourceUnavailable, .unavailable, .noVisibleSamples, .invalidData, .contextExcluded,
+                   .policyUnavailable, .stale, .buildingBaseline, .ready] {
+        for word in ["別擔心", "放輕鬆", "壓力大", "要注意", "這次"] { try require(!status.title.contains(word), "\(status) avoids \(word)") }
+    }
 
     let calendar = utc()
     let locale = Locale(identifier: "zh_Hant_TW")

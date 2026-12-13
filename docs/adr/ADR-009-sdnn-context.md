@@ -5,7 +5,7 @@
 ## 背景：為什麼真實資料目前一律不比較
 
 - HealthKit adapter 把每筆真實樣本的情境設為 `unknown`；只有心率在 metadata 標示「活動中」時才設為 `active`。SDNN 樣本永遠是 `unknown`，而心率的「靜止」（sedentary）也沒有被讀出（`HealthKitProvider.swift` 的 `normalize`）。
-- 評估依 BR-07 的順序先判斷情境：`unknown` 直接回傳 contextExcluded，畫面顯示「這筆量測暫不比較」（`Analysis.swift:33`）。
+- 評估依 BR-07 的順序先判斷情境：`unknown` 直接回傳 contextExcluded，畫面顯示「這筆先不拿來比較」（2026-12-13 前為「這筆量測暫不比較」）（`Analysis.swift:33`）。
 - 這是正確遵守 BR-13「未知情境不能默認靜息」的結果，不是程式錯誤。但後果是：**即使核准了真實資料的基準政策（DEC-06、W1），比較也不會生效**。範圍儀表、相對平常的狀態，目前只在合成示範中出現。
 - 另一個相關限制：比較分組要求 `Profile` 完全相同，其中 `protocolID` 包含裝置型號與軟體版本。watchOS 一更新就會開啟新的比較組、基準重新累積。這屬於 PARAM-05「來源／OS／protocol 相容」尚未決定的部分。
 

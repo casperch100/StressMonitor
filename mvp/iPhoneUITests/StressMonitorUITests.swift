@@ -17,7 +17,7 @@ final class StressMonitorUITests: XCTestCase {
     @MainActor
     func testTodayShowsGaugeAndValueOnlySignals() throws {
         let app = launch()
-        XCTAssertTrue(app.staticTexts["和平常差不多"].waitForExistence(timeout: 20), "沒有狀態文字")
+        XCTAssertTrue(app.staticTexts["跟你平常差不多"].waitForExistence(timeout: 20), "沒有狀態文字")
         XCTAssertTrue(element(app, labelContaining: "平常範圍").waitForExistence(timeout: 5), "範圍儀表沒有文字等價")
         XCTAssertTrue(app.staticTexts["毫秒"].exists, "沒有 HRV 毫秒值")
 
@@ -54,7 +54,7 @@ final class StressMonitorUITests: XCTestCase {
     @MainActor
     func testPauseHidesBackgroundSignals() throws {
         let app = launch()
-        XCTAssertTrue(app.staticTexts["和平常差不多"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["跟你平常差不多"].waitForExistence(timeout: 20))
         tab(app, "設定").tap()
         // Settings is a lazy list: the pause button only exists once it is scrolled into view.
         XCTAssertTrue(app.staticTexts["資料來源"].waitForExistence(timeout: 10) || app.buttons["重新整理"].waitForExistence(timeout: 5))
@@ -63,7 +63,7 @@ final class StressMonitorUITests: XCTestCase {
         XCTAssertTrue(pause.isHittable, "找不到「暫停匯入」")
         pause.tap()
         tab(app, "今日").tap()
-        XCTAssertTrue(app.staticTexts["已暫停讀取"].waitForExistence(timeout: 10), "沒有暫停狀態")
+        XCTAssertTrue(app.staticTexts["讀取先暫停了"].waitForExistence(timeout: 10), "沒有暫停狀態")
         XCTAssertFalse(element(app, id: "todaySteps").exists)
         XCTAssertFalse(element(app, id: "todayRespiration").exists)
         XCTAssertFalse(element(app, id: "todayOxygen").exists)
@@ -77,7 +77,7 @@ final class StressMonitorUITests: XCTestCase {
     @MainActor
     func testTrendsExplainPointsAndBand() throws {
         let app = launch()
-        XCTAssertTrue(app.staticTexts["和平常差不多"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["跟你平常差不多"].waitForExistence(timeout: 20))
         tab(app, "趨勢").tap()
         XCTAssertTrue(app.staticTexts["近 7 天"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["每個點是一筆量測，淡色帶是你平常的範圍。"].exists, "缺少點與範圍帶的說明")
@@ -114,7 +114,7 @@ final class StressMonitorUITests: XCTestCase {
     @MainActor
     func testLargestTextSizeKeepsTodayReachable() throws {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        XCTAssertTrue(app.staticTexts["和平常差不多"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["跟你平常差不多"].waitForExistence(timeout: 20))
         XCTAssertTrue(element(app, labelContaining: "平常範圍").exists)
         let weekly = app.buttons["查看近 7 天"]
         XCTAssertTrue(weekly.waitForExistence(timeout: 5))
@@ -134,7 +134,7 @@ final class StressMonitorUITests: XCTestCase {
     @MainActor
     func testReadingGuideOpensAndCloses() throws {
         let app = launch()
-        XCTAssertTrue(app.staticTexts["和平常差不多"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["跟你平常差不多"].waitForExistence(timeout: 20))
         let info = element(app, id: "guide.hrv")
         XCTAssertTrue(info.waitForExistence(timeout: 5), "HRV 旁沒有說明按鈕")
         info.tap()

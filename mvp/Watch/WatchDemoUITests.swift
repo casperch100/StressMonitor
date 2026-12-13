@@ -12,7 +12,7 @@ final class WatchDemoUITests: XCTestCase {
         mark("local-ready")
         // Only a summary the iPhone calculated during this run counts; a restored context is older.
         try waitForPhoneSummary(in: app, since: since)
-        XCTAssertFalse(app.staticTexts["上一筆量測已有一段時間"].exists)
+        XCTAssertFalse(app.staticTexts["這是一陣子前的量測"].exists)
     }
 
     /// P3-7. The iPhone leaves the synthetic demo; the Watch drops the iPhone summary and keeps it
@@ -52,7 +52,7 @@ final class WatchDemoUITests: XCTestCase {
                       app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "平常範圍")).firstMatch.exists,
                       "範圍儀表的文字等價不存在")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "量測 ")).firstMatch.exists)
-        XCTAssertFalse(app.staticTexts["上一筆量測已有一段時間"].exists)
+        XCTAssertFalse(app.staticTexts["這是一陣子前的量測"].exists)
         // RQ-039. The synthetic heart rate sits with its own time; nothing judges it.
         let heartRate = app.staticTexts["watchDemo.heartRate"]
         XCTAssertTrue(heartRate.waitForExistence(timeout: 5), "Watch 沒有顯示合成心率")

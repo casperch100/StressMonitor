@@ -272,8 +272,10 @@ public struct StressRootView: View {
                     Divider().padding(.top, 36)
                     HStack(alignment: .top, spacing: 16) {
                         SampleLine("心率", sample: dashboard.paused ? nil : dashboard.heartRate)
+                            .padding(.trailing, 30)
                             .overlay(alignment: .topTrailing) { GuideButton(.heartRate) }
                         SampleLine("靜息心率", sample: dashboard.paused ? nil : dashboard.restingHeartRate)
+                            .padding(.trailing, 30)
                             .overlay(alignment: .topTrailing) { GuideButton(.restingHeartRate) }
                     }
                     .padding(.top, 20)
@@ -281,12 +283,15 @@ public struct StressRootView: View {
                     if !dashboard.paused {
                         HStack(alignment: .top, spacing: 16) {
                             VitalLine("呼吸率", kind: .respiratoryRate, sample: dashboard.respiratoryRate)
+                                .padding(.trailing, 30)
                                 .overlay(alignment: .topTrailing) { GuideButton(.respiratoryRate) }
                             VitalLine("血氧飽和度", kind: .oxygenSaturation, sample: dashboard.oxygenSaturation)
+                                .padding(.trailing, 30)
                                 .overlay(alignment: .topTrailing) { GuideButton(.oxygenSaturation) }
                         }
                         .padding(.top, 20)
                         stepsRow(dashboard.steps)
+                            .padding(.trailing, 30)
                             .overlay(alignment: .topTrailing) { GuideButton(.steps) }
                             .padding(.top, 20)
                     }
@@ -929,22 +934,22 @@ private extension WatchDemoSyncState {
 private extension Reason {
     var explanation: LocalizedStringKey {
         switch self {
-        case .paused: "可在設定恢復讀取。"
-        case .sourceUnavailable: "目前裝置無法提供這項資料。可在設定查看來源。"
-        case .queryUnavailable: "可以稍後重新整理，或先到趨勢查看已存的紀錄。"
-        case .storageUnavailable: "手機上的資料暫時無法儲存。請稍後重試。"
-        case .noVisibleSamples: "可在設定查看目前的資料來源，或稍後重新整理。"
-        case .invalidData: "這筆資料的時間、單位或數字未通過檢查。請等下一筆量測。"
-        case .contextUnknown: "目前不確定這筆是在什麼情況下量到的。可以先看數字與量測時間。"
-        case .activeContext: "活動中的量測需要和類似活動條件下的紀錄比較。"
-        case .unsupportedSource: "這個來源或量測方式還沒有可用的參考範圍。"
-        case .policyUnavailable: "這類量測的比較方法仍在驗證。"
-        case .stale: "請以顯示的量測時間為準，等下一筆資料更新。"
-        case .baselineInsufficient: "需要累積更多相似條件下的量測，才能找出平常的範圍。"
-        case .baselineFlat: "過去的量測數字太接近，目前無法建立有用的參考範圍。"
-        case .belowReference: "這筆量測的心跳間隔變化（HRV）低於相似條件下的平常範圍。"
-        case .withinReference: "這筆量測的心跳間隔變化（HRV）落在相似條件下的平常範圍內。"
-        case .aboveReference: "這筆量測的心跳間隔變化（HRV）高於相似條件下的平常範圍。"
+        case .paused: "想繼續的話，到設定按恢復就好。"
+        case .sourceUnavailable: "這台裝置現在提供不了這項資料，可以到設定看看來源。"
+        case .queryUnavailable: "晚點再重新整理看看，或先到趨勢看之前存下的紀錄。"
+        case .storageUnavailable: "手機暫時存不了資料，過一會兒再試一次。"
+        case .noVisibleSamples: "有新的量測就會出現在這裡，也可以到設定看看資料來源。"
+        case .invalidData: "這筆的時間、單位或數字沒通過檢查，我們等下一筆。"
+        case .contextUnknown: "不確定這筆是在什麼情況下量的，所以先不比較。你可以先看數字和量測時間。"
+        case .activeContext: "這筆是在活動中量的，要跟類似活動時的紀錄比才有意義。"
+        case .unsupportedSource: "這個來源或量測方式，還沒有可以參考的範圍。"
+        case .policyUnavailable: "這類量測要怎麼比較，我們還在確認。"
+        case .stale: "請以上面的量測時間為準，有新的一筆時這裡會更新。"
+        case .baselineInsufficient: "再多幾筆相似情況下的量測，就能找出你的平常範圍。"
+        case .baselineFlat: "之前的數字都很接近，暫時還畫不出有用的範圍。"
+        case .belowReference: "這筆的心跳間隔變化（HRV），比你在相似情況下的平常範圍低。"
+        case .withinReference: "這筆的心跳間隔變化（HRV），落在你相似情況下的平常範圍裡。"
+        case .aboveReference: "這筆的心跳間隔變化（HRV），比你在相似情況下的平常範圍高。"
         }
     }
 }
