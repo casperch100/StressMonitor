@@ -53,6 +53,7 @@ public protocol HealthDataProvider: Sendable {
     func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch]
     func dailySteps(dayStart: Date, asOf: Date) async -> StepsReading
     func lastNightSleep(asOf: Date, calendar: Calendar) async -> SleepReading
+    func todayHeartRate(dayStart: Date, asOf: Date) async -> [TimedValue]
 }
 
 public extension HealthDataProvider {
@@ -61,6 +62,8 @@ public extension HealthDataProvider {
     func dailySteps(dayStart: Date, asOf: Date) async -> StepsReading { .none }
     /// A provider that does not read sleep reports none.
     func lastNightSleep(asOf: Date, calendar: Calendar) async -> SleepReading { .none }
+    /// A provider that does not read today's heart rate reports none.
+    func todayHeartRate(dayStart: Date, asOf: Date) async -> [TimedValue] { [] }
 }
 
 public struct SignalState: Codable, Sendable {
@@ -104,6 +107,8 @@ public struct Dashboard: Sendable {
     public let steps: StepsReading
     /// BR-26. Hidden while paused.
     public let sleep: SleepReading
+    /// BR-27. Empty while paused.
+    public let dayChart: DayChartData
 }
 
 public actor MVPService {
@@ -118,6 +123,7 @@ public actor MVPService {
     private var refreshing = false
     private var steps: StepsReading = .none
     private var sleep: SleepReading = .none
+    private var todayHeart: [TimedValue] = []
 
     public init(provider: any HealthDataProvider, store: any SnapshotStore, policy: ResearchPolicy?,
                 clock: @escaping @Sendable () -> Date = { Date() },
@@ -153,10 +159,13 @@ public actor MVPService {
         let reading = await provider.dailySteps(dayStart: grouping.startOfDay(for: asOf), asOf: asOf)
         // BR-26. Last night's sleep is read live too and is never stored.
         let night = await provider.lastNightSleep(asOf: asOf, calendar: grouping)
+        // BR-27. Today's heart rate is read live for the 0–24 h chart and is never stored.
+        let heartToday = await provider.todayHeartRate(dayStart: grouping.startOfDay(for: asOf), asOf: asOf)
         // BR-14, BR-17. A pause or clear during a query invalidates the in-flight result.
         guard !Task.isCancelled, state?.revision == snapshot.revision, state?.paused == false else { return dashboard() }
         if case .count(let count, _) = reading, count < 0 { steps = .none } else { steps = reading }
         sleep = night
+        todayHeart = heartToday
 
         let completedAt = clock()
         var next = snapshot
@@ -241,7 +250,7 @@ public actor MVPService {
         guard var next = load(), next.paused != paused else { return dashboard() }
         next.revision += 1
         next.paused = paused
-        if paused { steps = .none; sleep = .none }
+        if paused { steps = .none; sleep = .none; todayHeart = [] }
         commit(next)
         return dashboard()
     }
@@ -252,6 +261,7 @@ public actor MVPService {
         next.paused = true
         steps = .none
         sleep = .none
+        todayHeart = []
         commit(next)
         return dashboard()
     }
@@ -288,7 +298,10 @@ public actor MVPService {
             days: days, history: history, lastSuccessfulSyncAt: snapshot.lastSuccessfulSyncAt,
             paused: snapshot.paused, storageFailed: storageFailed, revision: snapshot.revision,
             provenance: provenance, steps: visibleSteps(paused: snapshot.paused, asOf: asOf, calendar: grouping),
-            sleep: snapshot.paused ? .none : sleep
+            sleep: snapshot.paused ? .none : sleep,
+            dayChart: snapshot.paused ? .empty : DayChartData(
+                heart: DayChart.heartLine(todayHeart, dayStart: grouping.startOfDay(for: asOf), asOf: asOf),
+                hrv: DayChart.hrvPoints(values, dayStart: grouping.startOfDay(for: asOf), asOf: asOf))
         )
     }
 

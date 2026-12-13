@@ -17,6 +17,22 @@ public struct MockHealthDataProvider: HealthDataProvider {
 
     public func authorize() async -> Access { .completed }
 
+    /// BR-27. A repeatable synthetic heart rate every 10 minutes since midnight, with a gap from 07:00 to 07:40.
+    public func todayHeartRate(dayStart: Date, asOf: Date) async -> [TimedValue] {
+        if scenario == .missing || scenario == .queryError { return [] }
+        var values: [TimedValue] = []
+        var time = dayStart
+        while time <= asOf {
+            let hour = time.timeIntervalSince(dayStart) / 3_600
+            if !(7.0..<7.67).contains(hour) {
+                let base = hour < 6.5 ? 56 + 3 * sin(hour) : 70 + 6 * sin(hour * 1.7)
+                values.append(TimedValue(time: time, value: (base * 10).rounded() / 10))
+            }
+            time = time.addingTimeInterval(600)
+        }
+        return values
+    }
+
     /// BR-26. A repeatable synthetic night from the Watch: 23:50–06:30 with ten minutes awake (6 h 30 m asleep).
     public func lastNightSleep(asOf: Date, calendar: Calendar) async -> SleepReading {
         if scenario == .missing || scenario == .queryError { return .none }

@@ -4,7 +4,7 @@ import XCTest
 /// Every launch starts from an empty synthetic store (`-uiTestResetDemo`); no health data is used.
 final class StressMonitorUITests: XCTestCase {
     /// BR-19, BR-20, BR-21. Words that would turn a value into a judgement, a goal or a score.
-    private let judgement = ["正常", "偏低", "偏高", "異常", "警示", "風險", "缺氧", "目標", "達成", "分數", "0–100"]
+    private let judgement = ["正常", "偏低", "偏高", "異常", "警示", "風險", "缺氧", "目標", "達成", "分數", "0–100", "即時"]
 
     override func setUp() {
         continueAfterFailure = false
@@ -20,6 +20,13 @@ final class StressMonitorUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["跟你平常差不多"].waitForExistence(timeout: 20), "沒有狀態文字")
         XCTAssertTrue(element(app, labelContaining: "平常範圍").waitForExistence(timeout: 5), "範圍儀表沒有文字等價")
         XCTAssertTrue(app.staticTexts["毫秒"].exists, "沒有 HRV 毫秒值")
+        // TC-042, ADR-014. Two numbers first, and today's 0–24 h chart.
+        XCTAssertTrue(element(app, id: "todayValueHeadline").label.contains("毫秒"))
+        let heart = element(app, id: "todayHeartHeadline")
+        XCTAssertTrue(heart.exists && heart.label.contains("下／分"), heart.label)
+        let chart = element(app, id: "todayChart")
+        XCTAssertTrue(chart.exists, "沒有今天 0–24 時圖")
+        XCTAssertTrue(chart.label.contains("心率介於") && chart.label.contains("HRV 共"), chart.label)
 
         let steps = element(app, id: "todaySteps")
         let breathing = element(app, id: "todayRespiration")

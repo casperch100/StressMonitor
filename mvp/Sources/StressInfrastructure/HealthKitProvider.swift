@@ -99,6 +99,28 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
         }
     }
 
+    /// BR-27, DC-14. Today's heart-rate samples for the 0–24 h chart; read live, never stored. Failure is empty.
+    public func todayHeartRate(dayStart: Date, asOf: Date) async -> [TimedValue] {
+        guard HKHealthStore.isHealthDataAvailable(),
+              let type = HKObjectType.quantityType(forIdentifier: .heartRate) else { return [] }
+        let window = HKQuery.predicateForSamples(withStart: dayStart, end: asOf, options: .strictStartDate)
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        do {
+            return try await run { finish in
+                HKSampleQuery(sampleType: type, predicate: window, limit: HKObjectQueryNoLimit,
+                              sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: true)]) {
+                    _, samples, error in
+                    if let error { finish(.failure(error)); return }
+                    finish(.success((samples as? [HKQuantitySample] ?? []).map {
+                        TimedValue(time: $0.endDate, value: $0.quantity.doubleValue(for: unit))
+                    }))
+                }
+            }
+        } catch {
+            return []
+        }
+    }
+
     private enum QueryError: Error { case unsupportedType, incompletePage, timeout }
 
     private func sampleType(_ metric: Metric) throws -> HKSampleType {

@@ -33,5 +33,6 @@
 | DC-11／AS02 今日步數 | `dayStart: Instant, asOf: Instant`（當地日曆日起點與查詢時間） | `StepsReading = none / count(Int, asOf: Instant)` | HealthKit 以 `stepCount` 在 `[dayStart, asOf]` 取累計和，結果取整為非負整數。沒有可見統計、查詢失敗、未授權或暫停都回傳 none，不回傳 0；provider 未宣告支援也回傳 none。不寫入快照、不進入評估或基準，不輸出目標或達成率。合成 provider 以當日已過時間線性產生固定範例，來源標為合成（BR-14）。 |
 | DC-12／AS09 感受紀錄 | `FeelingEntry { id: UUID, recordedAt: Instant, level: 1...5, tags: Set<FeelingTag>, version: Int }`；`FeelingTag` 為固定清單（meeting、deadline、conflict、poorSleep、exercise、caffeine、alcohol、illness、medication、anxious、irritable、tired） | 新增、修改同一筆的數字或標籤、刪除單筆、清除全部；冷卻 180 秒內不新增；依 `[週起點, asOf]` 查詢 | 只存在 iPhone 本機（BR-25）；不寫入 HealthKit、不進 Watch payload；level 不在 1–5 或標籤不在清單時拒絕。 |
 | DC-13／AS02 昨晚睡眠 | `asOf: Instant, zoneID` | `SleepReading = none / night(asleep: Duration, start: Instant, end: Instant)` | HealthKit `sleepAnalysis` 依 BR-26 篩選、合併與加總；查詢失敗、未授權或沒有睡著片段皆為 none。 |
+| DC-14／AS07 今天 0–24 時 | `dayStart: Instant, asOf: Instant` | `DayChart { heart: [DayPoint(time, bpm, segment)], hrv: [DayPoint(time, ms)] }` | 心率來自 HealthKit 今天的樣本（即時、不儲存），HRV 來自今天的 SDNN 樣本；依 BR-27 分桶與斷開。 |
 
 誤差、重試與版本原則見 [BR](09-business-rules.md) 及 [技術架構](12-technical-architecture.md)。資料存取 SLA、數值生理範圍、視窗、基準與 freshness 皆待證據核准。

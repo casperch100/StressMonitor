@@ -264,6 +264,13 @@ public struct StressRootView: View {
         }
         .accessibilityHidden(scenePhase != .active)
         .task { await model.start() }
+        // RQ-042, BR-27 (7). While the app is open, read again every 5 minutes; still never called "real time".
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(300))
+                if scenePhase == .active { await model.refresh() }
+            }
+        }
         #if os(iOS)
         .onAppear { watchDemo.activate() }
         .onChange(of: watchDemoSummary, initial: true) { _, summary in
@@ -298,56 +305,46 @@ public struct StressRootView: View {
                     let current = dashboard.current
                     let gauge = RangeGaugeModel(current)
                     let leads = AssessmentText.leadsWithValue(status: current.status, value: current.value)
-                    if leads, let value = current.value {
-                        // AC-010 (2026-12-13). Not comparable yet: the number is what the person has, so it leads.
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("HRV · 心率變異性").font(.subheadline).foregroundStyle(.secondary)
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                    Text(value.formatted(.number.precision(.fractionLength(0...1))))
-                                        .font(.largeTitle.weight(.semibold)).monospacedDigit()
-                                    Text("毫秒").font(.title3).foregroundStyle(.secondary)
-                                }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isHeader)
-                                .accessibilityIdentifier("todayValueHeadline")
-                                GuideButton(.hrv)
-                            }
-                            Text(AssessmentText.notComparedNote + (current.measuredAt.map { " · 量測 " + DisplayTime.text($0, now: Date()) } ?? ""))
-                                .font(.subheadline).foregroundStyle(.secondary)
+                    let heartNow = dashboard.paused ? nil : dashboard.heartRate?.value
+                    if !dashboard.paused, current.value != nil || heartNow != nil {
+                        // RQ-042, ADR-014. Two numbers first, like a glance at the watch; the status sits under them.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline, spacing: 28) { headlineNumbers(hrv: current.value, heart: heartNow) }
+                            VStack(alignment: .leading, spacing: 12) { headlineNumbers(hrv: current.value, heart: heartNow) }
                         }
-                        .padding(.top, 40)
+                        .padding(.top, 36)
+                        VStack(alignment: .leading, spacing: 4) {
+                            // AC-010. Not comparable yet: a quiet note, never "not compared" as a headline.
+                            Text(leads ? AssessmentText.notComparedNote : current.summary)
+                                .font(.headline)
+                            if let measured = current.measuredAt {
+                                Text("最近一次量測 \(DisplayTime.text(measured, now: Date()))")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.top, 10)
                     } else {
                     // BR-18. One idea per screen: where today sits against your own usual range.
                     Text(current.summary)
                         .font(.largeTitle.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
                         .padding(.top, 40)
-                    }
-                    if !leads, gauge.isVisible, let value = gauge.value {
-                        RangeGauge(model: gauge).padding(.top, 28)
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(value.formatted(.number.precision(.fractionLength(0...1))))
-                                .font(.title.weight(.regular)).monospacedDigit()
-                            Text("毫秒").font(.subheadline).foregroundStyle(.secondary)
-                            GuideButton(.hrv)
-                            Spacer()
-                            if let measured = current.measuredAt {
-                                Text(DisplayTime.text(measured, now: Date())).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }
-                        .accessibilityElement(children: .contain)
-                        .padding(.top, 8)
-                        GuideLink(.gauge).padding(.top, 6)
-                    } else if !leads, let measured = current.measuredAt {
+                    if let measured = current.measuredAt {
                         Text("量測時間 \(DisplayTime.text(measured, now: Date()))")
                             .font(.subheadline).foregroundStyle(.secondary).padding(.top, 16)
+                    }
+                    }
+                    if !leads, gauge.isVisible {
+                        RangeGauge(model: gauge).padding(.top, 24)
+                        GuideLink(.gauge).padding(.top, 6)
                     }
                     // BR-09. Every assessment keeps one understandable reason.
                     Text(current.reason.explanation)
                         .font(.subheadline).foregroundStyle(.secondary).padding(.top, 16)
                     // RQ-040. Teaches how to read the numbers on this page; never judges them.
                     GuideLink(nil).padding(.top, 10)
+                    // RQ-042, BR-27. Today from 0 to 24 h: heart-rate line above, HRV points below.
+                    if !dashboard.paused { TodayDayChart(data: dashboard.dayChart).padding(.top, 28) }
                     // RQ-025. The core daily action: say how stressed you feel right now.
                     FeelingCard(model: model).padding(.top, 28)
                     if current.baseline != nil || (!gauge.isVisible && current.value != nil && !leads) {
@@ -439,6 +436,38 @@ public struct StressRootView: View {
                 }
                 .disabled(model.busy || model.dashboard?.paused == true)
             }
+        }
+    }
+
+    /// RQ-042. HRV and heart rate side by side; a missing one says 暫無資料.
+    @ViewBuilder
+    private func headlineNumbers(hrv: Double?, heart: Double?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Text("HRV").font(.footnote).foregroundStyle(.secondary)
+                GuideButton(.hrv)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(hrv.map { $0.formatted(.number.precision(.fractionLength(0...1))) } ?? String(localized: "暫無資料"))
+                    .font(hrv == nil ? .title3 : .system(.largeTitle, weight: .semibold)).monospacedDigit()
+                if hrv != nil { Text("毫秒").font(.title3).foregroundStyle(.secondary) }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("todayValueHeadline")
+        }
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Text("心率").font(.footnote).foregroundStyle(.secondary)
+                GuideButton(.heartRate)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(heart.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? String(localized: "暫無資料"))
+                    .font(heart == nil ? .title3 : .system(.largeTitle, weight: .semibold)).monospacedDigit()
+                if heart != nil { Text("下／分").font(.title3).foregroundStyle(.secondary) }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("todayHeartHeadline")
         }
     }
 
@@ -542,6 +571,90 @@ private struct DataSourceNote: View {
             Label("資料來源：Apple 健康", systemImage: "heart.text.clipboard")
                 .font(.subheadline).foregroundStyle(.secondary)
         }
+    }
+}
+
+/// RQ-042, BR-27 (ADR-014). Two lanes on one 0–24 h axis: heart rate as a light line broken at gaps,
+/// HRV as points never joined. A dashed line marks now; the rest of the day is empty.
+private struct TodayDayChart: View {
+    let data: DayChartData
+    @Environment(\.colorScheme) private var scheme
+    private var palette: Palette { scheme == .dark ? .dark : .light }
+
+    var body: some View {
+        let start = Calendar.current.startOfDay(for: Date())
+        let end = start.addingTimeInterval(86_400)
+        let now = Date()
+        let ticks = stride(from: 0, through: 24, by: 6).map { start.addingTimeInterval(Double($0) * 3_600) }
+        VStack(alignment: .leading, spacing: 8) {
+            Text("今天 0–24 時").font(.headline).accessibilityAddTraits(.isHeader)
+            if data.heart.isEmpty && data.hrv.isEmpty {
+                Text("今天還沒有量測。").font(.subheadline).foregroundStyle(.secondary)
+            } else {
+                Text("心率（下／分）").font(.caption).foregroundStyle(.secondary)
+                Chart {
+                    ForEach(data.heart) { point in
+                        LineMark(x: .value("時間", point.time), y: .value("心率", point.value), series: .value("段", point.segment))
+                            .foregroundStyle(palette.secondary.opacity(0.6))
+                            .lineStyle(StrokeStyle(lineWidth: 1.5))
+                    }
+                    RuleMark(x: .value("現在", now)).foregroundStyle(palette.ink.opacity(0.45)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                }
+                .chartXScale(domain: start...end)
+                .chartYScale(domain: range(data.heart, pad: 8))
+                .chartXAxis(.hidden)
+                .chartYAxis { AxisMarks(values: .automatic(desiredCount: 3)) { value in axisLabel(value) } }
+                .frame(height: 110)
+                Text("HRV（毫秒，每一點是一筆量測）").font(.caption).foregroundStyle(.secondary)
+                Chart {
+                    ForEach(data.hrv) { point in
+                        PointMark(x: .value("時間", point.time), y: .value("HRV", point.value))
+                            .foregroundStyle(palette.accent).symbolSize(60)
+                    }
+                    RuleMark(x: .value("現在", now)).foregroundStyle(palette.ink.opacity(0.45)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                }
+                .chartXScale(domain: start...end)
+                .chartXAxis {
+                    AxisMarks(values: ticks) { value in
+                        AxisGridLine()
+                        AxisValueLabel { Text("\(Int(((value.as(Date.self) ?? start).timeIntervalSince(start) / 3_600).rounded()))") }
+                    }
+                }
+                .chartYScale(domain: range(data.hrv, pad: 6))
+                .chartYAxis { AxisMarks(values: .automatic(desiredCount: 3)) { value in axisLabel(value) } }
+                .frame(height: 100)
+                Text("手錶沒量到的時段會斷開，不連線；現在之後是空的。").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(summary)
+        .accessibilityIdentifier("todayChart")
+    }
+
+    /// Both lanes use the same label width so their time axes, and the "now" lines, line up.
+    private func axisLabel(_ value: AxisValue) -> some AxisMark {
+        AxisValueLabel {
+            Text(value.as(Double.self).map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "")
+                .frame(width: 30, alignment: .trailing)
+        }
+    }
+
+    /// The values' own range with a little room, so a line is not squashed against zero.
+    private func range(_ points: [DayPoint], pad: Double) -> ClosedRange<Double> {
+        guard let low = points.map(\.value).min(), let high = points.map(\.value).max() else { return 0...1 }
+        return max(0, low - pad)...(high + pad)
+    }
+
+    private var summary: String {
+        var parts = [String(localized: "今天 0 到 24 時")]
+        if let low = data.heart.map(\.value).min(), let high = data.heart.map(\.value).max() {
+            parts.append(String(localized: "心率介於 \(Int(low.rounded())) 到 \(Int(high.rounded())) 下／分"))
+        }
+        if !data.hrv.isEmpty {
+            parts.append(String(localized: "HRV 共 \(data.hrv.count) 筆"))
+        }
+        if data.heart.isEmpty && data.hrv.isEmpty { parts.append(String(localized: "還沒有量測")) }
+        return parts.joined(separator: "，")
     }
 }
 

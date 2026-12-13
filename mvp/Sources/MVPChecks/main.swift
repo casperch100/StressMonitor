@@ -895,6 +895,44 @@ private func lastNightSleep(_: LocalStore) async throws {
     }
 }
 
+
+/// TC-042, BR-27, DC-14 (ADR-014). Today's 0–24 h chart: heart rate as 5-minute averages broken at gaps over
+/// 15 minutes, HRV as today's points only. Display rules; nothing feeds the assessment.
+private func todayDayChart(_ disk: LocalStore) async throws {
+    let calendar = utc()
+    let day = calendar.date(from: DateComponents(year: 2026, month: 12, day: 13))!
+    func at(_ h: Int, _ m: Int) -> Date { day.addingTimeInterval(TimeInterval(h * 3_600 + m * 60)) }
+    let asOf = at(15, 30)
+    let heart = [
+        TimedValue(time: at(23, 0).addingTimeInterval(-86_400), value: 50),   // yesterday: out
+        TimedValue(time: at(0, 1), value: 60), TimedValue(time: at(0, 3), value: 70),   // one bucket: 65
+        TimedValue(time: at(0, 6), value: 80),                                          // next bucket
+        TimedValue(time: at(0, 30), value: 90),                                         // 25 min later: new segment
+        TimedValue(time: at(1, 0), value: .nan), TimedValue(time: at(1, 1), value: -3), // invalid: out
+        TimedValue(time: at(16, 0), value: 100),                                        // after now: out
+    ]
+    let line = DayChart.heartLine(heart, dayStart: day, asOf: asOf)
+    try require(line.count == 3, "three buckets, got \(line.count)")
+    try require(line[0].value == 65 && line[1].value == 80 && line[2].value == 90, "bucket averages \(line.map(\.value))")
+    try require(line[0].segment == line[1].segment && line[2].segment == line[1].segment + 1, "a gap over 15 minutes breaks the line")
+    try require(line.allSatisfy { $0.time >= day && $0.time <= asOf }, "only today up to now")
+
+    let profile = Profile(source: "test", protocolID: "Watch", context: .rest, durationGroup: "unclassified")
+    func sdnn(_ id: String, _ end: Date, _ value: Double) -> Sample {
+        Sample(id: id, metric: .sdnn, value: value, unit: "ms", start: end.addingTimeInterval(-60), end: end, observedAt: end, profile: profile)
+    }
+    let points = DayChart.hrvPoints([sdnn("a", at(3, 0), 52), sdnn("b", at(9, 0), 38), sdnn("c", day.addingTimeInterval(-600), 40),
+                                     sdnn("d", at(16, 0), 41)], dayStart: day, asOf: asOf)
+    try require(points.map(\.value) == [52, 38], "only today's HRV up to now, in time order")
+
+    // Through the service: the synthetic provider gives a line; pausing hides the chart.
+    let live = service(MockHealthDataProvider(calendar: utc()), disk)
+    let shown = await live.refresh()
+    try require(!shown.dayChart.heart.isEmpty, "the synthetic heart-rate line reaches the dashboard")
+    let paused = await live.setPaused(true)
+    try require(paused.dayChart.heart.isEmpty && paused.dayChart.hrv.isEmpty, "paused hides the day chart")
+}
+
 private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("Mock flow, persisted history, and closed score", offlineFlow),
     ("TC-026-D synthetic companion payload", watchDemoPayload),
@@ -918,6 +956,7 @@ private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("TC-040: the reading guide teaches without judging", readingGuide),
     ("TC-025: feelings are stored apart, validated and clearable", feelingLog),
     ("TC-041: last night sleep is summed from Watch records only", lastNightSleep),
+    ("TC-042: today 0–24 h chart buckets heart rate and keeps HRV points", todayDayChart),
 ]
 
 let base = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? NSTemporaryDirectory(), isDirectory: true)
