@@ -36,6 +36,12 @@ public enum DataProvenance: String, Codable, Sendable {
 
 /// DC-11 / BR-20. Today's step count so far. Never an input to the assessment and never zero by default:
 /// `none` means there is no visible statistic, `count(0)` means a statistic exists and is zero.
+/// DC-13 (ADR-013). Last night's sleep, or none. Never stored in the snapshot.
+public enum SleepReading: Equatable, Sendable {
+    case none
+    case night(SleepNight)
+}
+
 public enum StepsReading: Equatable, Sendable {
     case none
     case count(Int, asOf: Date)
@@ -46,12 +52,15 @@ public protocol HealthDataProvider: Sendable {
     func authorize() async -> Access
     func read(since: Date, asOf: Date, cursors: [Metric: Cursor]) async -> [Metric: Batch]
     func dailySteps(dayStart: Date, asOf: Date) async -> StepsReading
+    func lastNightSleep(asOf: Date, calendar: Calendar) async -> SleepReading
 }
 
 public extension HealthDataProvider {
     var provenance: DataProvenance { .health }
     /// A provider that does not read steps reports none.
     func dailySteps(dayStart: Date, asOf: Date) async -> StepsReading { .none }
+    /// A provider that does not read sleep reports none.
+    func lastNightSleep(asOf: Date, calendar: Calendar) async -> SleepReading { .none }
 }
 
 public struct SignalState: Codable, Sendable {
@@ -93,6 +102,8 @@ public struct Dashboard: Sendable {
     public let revision: Int
     public let provenance: DataProvenance
     public let steps: StepsReading
+    /// BR-26. Hidden while paused.
+    public let sleep: SleepReading
 }
 
 public actor MVPService {
@@ -106,6 +117,7 @@ public actor MVPService {
     private var storageFailed = false
     private var refreshing = false
     private var steps: StepsReading = .none
+    private var sleep: SleepReading = .none
 
     public init(provider: any HealthDataProvider, store: any SnapshotStore, policy: ResearchPolicy?,
                 clock: @escaping @Sendable () -> Date = { Date() },
@@ -139,9 +151,12 @@ public actor MVPService {
         let batches = await provider.read(since: since, asOf: asOf, cursors: cursors)
         // BR-20. Steps are read live for the current local day and are not part of the snapshot.
         let reading = await provider.dailySteps(dayStart: grouping.startOfDay(for: asOf), asOf: asOf)
+        // BR-26. Last night's sleep is read live too and is never stored.
+        let night = await provider.lastNightSleep(asOf: asOf, calendar: grouping)
         // BR-14, BR-17. A pause or clear during a query invalidates the in-flight result.
         guard !Task.isCancelled, state?.revision == snapshot.revision, state?.paused == false else { return dashboard() }
         if case .count(let count, _) = reading, count < 0 { steps = .none } else { steps = reading }
+        sleep = night
 
         let completedAt = clock()
         var next = snapshot
@@ -226,7 +241,7 @@ public actor MVPService {
         guard var next = load(), next.paused != paused else { return dashboard() }
         next.revision += 1
         next.paused = paused
-        if paused { steps = .none }
+        if paused { steps = .none; sleep = .none }
         commit(next)
         return dashboard()
     }
@@ -236,6 +251,7 @@ public actor MVPService {
         next.revision = (load()?.revision ?? 0) + 1
         next.paused = true
         steps = .none
+        sleep = .none
         commit(next)
         return dashboard()
     }
@@ -271,7 +287,8 @@ public actor MVPService {
             oxygenSaturation: snapshot.paused ? nil : visible(.oxygenSaturation),
             days: days, history: history, lastSuccessfulSyncAt: snapshot.lastSuccessfulSyncAt,
             paused: snapshot.paused, storageFailed: storageFailed, revision: snapshot.revision,
-            provenance: provenance, steps: visibleSteps(paused: snapshot.paused, asOf: asOf, calendar: grouping)
+            provenance: provenance, steps: visibleSteps(paused: snapshot.paused, asOf: asOf, calendar: grouping),
+            sleep: snapshot.paused ? .none : sleep
         )
     }
 

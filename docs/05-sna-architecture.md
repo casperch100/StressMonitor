@@ -59,7 +59,7 @@ Mermaid 為簡化視圖，只展示部分邊。關聯名稱、端點、Access �
 | AP01 | ApplicationComponent | StressMonitor iPhone App | 執行 iPhone 服務的應用元件 | 提供本機使用體驗與裝配依賴 | REL013、REL015、REL017、REL019、REL021、REL023、REL025、REL027、REL029、REL031、REL049、REL051、REL053、REL055、REL057、REL059、REL061、REL063、REL065 |
 | AF01 | ApplicationFunction | 授權協調行為 | 協調系統授權與結果摘要 | 提供唯讀授權請求 | REL046、REL049、REL050 |
 | AS01 | ApplicationService | 授權協調服務 | 協調系統授權與結果摘要 | 對呼叫者提供 DC-01 | REL050、REL067 |
-| AF02 | ApplicationFunction | 樣本擷取行為 | 擷取並正規化 HealthKit 讀取得到的資料 | 維護範圍、游標與可用性 | REL047、REL051、REL052、REL072、REL078、REL083、REL084、REL085、REL086、REL128、REL132、REL133 |
+| AF02 | ApplicationFunction | 樣本擷取行為 | 擷取並正規化 HealthKit 讀取得到的資料 | 維護範圍、游標與可用性 | REL047、REL051、REL052、REL072、REL078、REL083、REL084、REL085、REL086、REL128、REL132、REL133、REL141 |
 | AS02 | ApplicationService | 樣本擷取服務 | 擷取並正規化 HealthKit 讀取得到的資料 | 對呼叫者提供 DC-02 | REL052、REL071 |
 | AF03 | ApplicationFunction | 資料品質行為 | 檢查樣本與連續區段 | 傳回拒絕或資格理由 | REL053、REL054、REL087、REL088、REL089、REL090 |
 | AS03 | ApplicationService | 資料品質服務 | 檢查樣本與連續區段 | 對呼叫者提供 DC-03 | REL054、REL072、REL073 |
@@ -69,7 +69,7 @@ Mermaid 為簡化視圖，只展示部分邊。關聯名稱、端點、Access �
 | AS05 | ApplicationService | 評估與洞察服務 | 依狀態閘門產出觀察及解釋 | 對呼叫者提供 DC-05 | REL058、REL076 |
 | AF06 | ApplicationFunction | 趨勢整理行為 | 查詢時段與建立可見點 | 區分缺口、圖層及版本 | REL059、REL060、REL081、REL102、REL103、REL139 |
 | AS06 | ApplicationService | 趨勢整理服務 | 查詢時段與建立可見點 | 對呼叫者提供 DC-06 | REL060、REL069、REL077 |
-| AF07 | ApplicationFunction | Today 組裝行為 | 組合狀態、資料時間及趨勢 | 提供今日頁資料 | REL061、REL062、REL071、REL076、REL077、REL104、REL105、REL106、REL107、REL126、REL129、REL134、REL135、REL136、REL138 |
+| AF07 | ApplicationFunction | Today 組裝行為 | 組合狀態、資料時間及趨勢 | 提供今日頁資料 | REL061、REL062、REL071、REL076、REL077、REL104、REL105、REL106、REL107、REL126、REL129、REL134、REL135、REL136、REL138、REL142 |
 | AS07 | ApplicationService | Today 組裝服務 | 組合狀態、資料時間及趨勢 | 對呼叫者提供 DC-07 | REL062、REL070 |
 | AF08 | ApplicationFunction | Settings 組裝行為 | 組合版本、資料可用性與控制 | 發起暫停、恢復及清除 | REL063、REL064、REL075、REL082、REL108、REL109 |
 | AS08 | ApplicationService | Settings 組裝服務 | 組合版本、資料可用性與控制 | 對呼叫者提供 DC-08 | REL064、REL068 |
@@ -95,6 +95,7 @@ Mermaid 為簡化視圖，只展示部分邊。關聯名稱、端點、Access �
 | DO18 | DataObject | Blood Oxygen | 血氧飽和度樣本 | 提供獨立時點，只顯示數值與時間 | REL131、REL133、REL135 |
 | DO19 | DataObject | Reading Guide | 各數據的固定說明：這是什麼、怎麼看、可能影響它的事、來源與共同提醒 | 教使用者怎麼讀，不判斷好壞 | REL136、REL137 |
 | DO20 | DataObject | Feeling Entry | 使用者在 iPhone 輸入的感受：時間、1–5、固定標籤 | 讓使用者對照自己的感受與 HRV，不進入評估 | REL138、REL139、REL140 |
+| DO21 | DataObject | Last Night Sleep | 昨晚 Apple Watch 記錄的睡著時間加總與起訖 | 提供背景資訊，只顯示數值與時間 | REL141、REL142 |
 | DEV01 | Device | iPhone | 承載 iOS 與 App 的實體裝置 | 提供本機運算及呈現 | REL042、REL043 |
 | DEV02 | Device | Apple Watch | 主要生理樣本來源 | 在 Apple 平台管理下記錄與同步 | REL041 |
 | TF01 | TechnologyFunction | Apple Health 本機資料存取 | Apple 提供的 HealthKit 授權及資料行為 | 執行查詢與權限隔離 | REL042、REL044 |
@@ -246,6 +247,8 @@ Mermaid 為簡化視圖，只展示部分邊。關聯名稱、端點、Access �
 | REL138 | Access Write | AF07 | DO20 | 今日頁記錄感受 |
 | REL139 | Access Read | AF06 | DO20 | 趨勢圖顯示感受時間軸 |
 | REL140 | Access Write | AF09 | DO20 | 本機保存與清除 |
+| REL141 | Access Write | AF02 | DO21 | 取得並依 BR-26 整理 |
+| REL142 | Access Read | AF07 | DO21 | 組合 Today |
 
 ## 模型與規範檢查
 

@@ -28,6 +28,11 @@ final class StressMonitorUITests: XCTestCase {
         XCTAssertTrue(steps.label.contains("步") && steps.label.contains("截至"), steps.label)
         XCTAssertTrue(breathing.label.contains("次／分"), breathing.label)
         XCTAssertTrue(oxygen.label.contains("%"), oxygen.label)
+        // TC-041, BR-26. Last night's sleep: a duration and a span, in the bottom-right slot.
+        let sleep = element(app, id: "todaySleep")
+        XCTAssertTrue(sleep.exists, "沒有昨晚睡眠")
+        XCTAssertTrue(sleep.label.contains("昨晚睡眠") && sleep.label.contains("6 小時 30 分") && sleep.label.contains("23:50 – 06:30"), sleep.label)
+        XCTAssertTrue(sleep.frame.minX > steps.frame.maxX, "睡眠應在今日步數右邊")
 
         assertNoJudgement(app)
         // BR-11 (M11). The shown measurement is "這筆", never "這次".
@@ -44,6 +49,7 @@ final class StressMonitorUITests: XCTestCase {
         XCTAssertTrue(steps.label.contains("暫無資料"), steps.label)
         XCTAssertTrue(element(app, id: "todayRespiration").label.contains("暫無資料"))
         XCTAssertTrue(element(app, id: "todayOxygen").label.contains("暫無資料"))
+        XCTAssertTrue(element(app, id: "todaySleep").label.contains("暫無資料"), "缺資料時睡眠應為暫無資料")
         XCTAssertFalse(element(app, labelContaining: "0 步").exists, "缺失不可顯示為 0")
         XCTAssertFalse(element(app, labelContaining: "平常範圍").exists, "沒有資料時不應顯示儀表")
         assertNoJudgement(app)
@@ -67,6 +73,7 @@ final class StressMonitorUITests: XCTestCase {
         XCTAssertFalse(element(app, id: "todaySteps").exists)
         XCTAssertFalse(element(app, id: "todayRespiration").exists)
         XCTAssertFalse(element(app, id: "todayOxygen").exists)
+        XCTAssertFalse(element(app, id: "todaySleep").exists, "暫停時不應顯示睡眠")
         XCTAssertFalse(element(app, labelContaining: "平常範圍").exists)
         attachScreenshot(app, "today-paused")
     }

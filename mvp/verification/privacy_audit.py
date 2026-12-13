@@ -34,9 +34,9 @@ def main():
     }
 
     # M2. One list of HealthKit read types: what the adapter requests must match what the person is told.
-    read_identifiers = {"heartRateVariabilitySDNN", "heartRate", "restingHeartRate", "stepCount", "respiratoryRate", "oxygenSaturation"}
+    read_identifiers = {"heartRateVariabilitySDNN", "heartRate", "restingHeartRate", "stepCount", "respiratoryRate", "oxygenSaturation", "sleepAnalysis"}
     requested = set(re.findall(r"identifier = \.(\w+)", healthkit)) | set(re.findall(r"forIdentifier: \.(\w+)", healthkit))
-    read_names = ["HRV", "心率", "靜息心率", "心跳序列", "步數", "呼吸率", "血氧"]
+    read_names = ["HRV", "心率", "靜息心率", "心跳序列", "步數", "呼吸率", "血氧", "睡眠"]
     settings_lines = [line for line in views.splitlines() if "僅請求讀取" in line]
     usage = str(info.get("NSHealthShareUsageDescription", ""))
     policy = (ROOT.parent / "docs/release/03-privacy-policy.md").read_text()
@@ -105,7 +105,7 @@ def main():
             and "JSONEncoder().encode(summary)" in connection
             and "dashboard.provenance == .synthetic" in summary
             and "guard !dashboard.paused else { return nil }" in summary
-            and not re.search(r"respiratory|oxygen|feeling|Feeling|heartbeat|series", summary.split("public struct WatchDemoSummary")[1].split("public static func decode")[0])
+            and not re.search(r"respiratory|oxygen|feeling|Feeling|heartbeat|series|sleep|Sleep", summary.split("public struct WatchDemoSummary")[1].split("public static func decode")[0])
             and "watchDemo.retract()" in views
             and synthetic_providers == {SOURCES / "StressInfrastructure/MockHealthDataProvider.swift"}
             and bool(re.search(r"provenance\s*:\s*DataProvenance\s*\{\s*\.health\s*\}", healthkit))

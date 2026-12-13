@@ -389,7 +389,10 @@ public struct StressRootView: View {
                             stepsRow(dashboard.steps)
                                 .padding(.trailing, 30)
                                 .overlay(alignment: .topTrailing) { GuideButton(.steps) }
-                            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                            // RQ-041, BR-26. Last night: a duration and a span, nothing judged.
+                            sleepRow(dashboard.sleep)
+                                .padding(.trailing, 30)
+                                .overlay(alignment: .topTrailing) { GuideButton(.sleep) }
                         }
                         .padding(.top, 20)
                     }
@@ -432,6 +435,22 @@ public struct StressRootView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("todaySteps")
+    }
+
+    /// BR-26. "6 小時 30 分" and "23:50 – 06:30", or 暫無資料.
+    private func sleepRow(_ reading: SleepReading) -> some View {
+        var night: SleepNight?
+        if case .night(let value) = reading { night = value }
+        let text = SleepDisplay.text(night, now: Date())
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("昨晚睡眠").font(.footnote).foregroundStyle(.secondary)
+            Text(text.value).font(night == nil ? .subheadline : .title3).monospacedDigit()
+                .foregroundStyle(night == nil ? Color.secondary : Color.primary)
+            if let detail = text.detail { Text(detail).font(.footnote).monospacedDigit().foregroundStyle(.secondary) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("todaySleep")
     }
 
     private var trendPage: some View {
@@ -996,7 +1015,7 @@ private struct SettingsView: View {
                 DataSourceNote(mode: model.mode)
                 if model.mode == .appleHealth {
                     // M2, BR-01. Must list every type HealthKitProvider requests; privacy_audit checks the match.
-                    Text("僅請求讀取 HRV、心率、靜息心率、心跳序列、步數、呼吸率與血氧飽和度。")
+                    Text("僅請求讀取 HRV、心率、靜息心率、心跳序列、步數、呼吸率、血氧飽和度與睡眠。")
                     Button("請求 Apple 健康讀取權限") { Task { await model.requestAccess() } }
                         .disabled(model.busy || model.dashboard?.paused == true)
                     if let message = model.accessMessage { Text(message).font(.footnote) }

@@ -14,3 +14,4 @@
 - [ADR-010 · 在 iPhone 記錄壓力感受](ADR-010-feeling-log.md)
 - [ADR-011 · Watch 顯示 iPhone 算好的真實資料摘要](ADR-011-watch-real-summary.md)
 - [ADR-012 · 移除使用者可見的示範資料模式](ADR-012-remove-demo-mode.md)
+- [ADR-013 · 今日頁顯示昨晚睡了多久](ADR-013-last-night-sleep.md)

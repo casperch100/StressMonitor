@@ -50,6 +50,7 @@
 | TC-038 | AC-038 | Integration／UI | 同 TC-037，另驗證百分比上限 100、HealthKit 比例換算與不含閾值或警示；真機另測錶款與地區的可見性。 |
 | TC-039 | AC-039 | UI | Watch UI 測試檢查合成心率行與量測時間；payload 欄位白名單；真實來源不產生心率欄位。 |
 | TC-040 | AC-040 | 單元／UI | MVPChecks 檢查每個主題的段落、來源、共同提醒與禁用字；iPhone UI 測試從今日頁開啟 HRV 說明並關閉。 |
+| TC-041 | AC-041 | 單元／UI／稽核 | MVPChecks：窗口邊界、只採 Watch、排除在床與清醒、重疊合併、起訖、沒有資料為 none、顯示文字；iPhone UI：右下角顯示睡眠時長與起訖、缺資料為「暫無資料」；privacy_audit：讀取類型白名單含 sleepAnalysis，Watch 摘要不含睡眠。 |
 | TC-M1-E | ADR-009 | 單元／稽核 | SDNN 情境取證（docs/30）只回傳筆數：回看窗 5 分鐘、活動中優先於靜止、時段與每日與版本與錶款統計；privacy_audit 第 8 項確認僅 Debug 且不儲存或傳輸；Release 二進位不含讀取器與畫面。 |
 
 ## 資料與判定

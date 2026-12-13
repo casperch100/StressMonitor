@@ -837,6 +837,53 @@ private func feelingLog(_ disk: LocalStore) async throws {
     try require(try await reopened.entries().isEmpty, "nothing was stored for the invalid level")
 }
 
+
+/// TC-041, BR-26, DC-13 (ADR-013). Last night's sleep: Apple Watch only, 18:00 the day before to 12:00 today,
+/// asleep stages only, overlaps merged, start to end shown; nothing judged.
+private func lastNightSleep(_: LocalStore) async throws {
+    let calendar = utc()
+    func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+    }
+    func seg(_ a: Date, _ b: Date, _ stage: SleepStage, watch: Bool = true) -> SleepSegment {
+        SleepSegment(start: a, end: b, stage: stage, fromWatch: watch)
+    }
+    let now = at(13, 9)
+    let segments = [
+        seg(at(12, 23, 30), at(13, 6, 45), .inBed),                 // in bed: not counted
+        seg(at(12, 23, 52), at(13, 1, 10), .asleep),
+        seg(at(13, 1, 0), at(13, 3, 20), .asleep),                  // overlaps the previous one by 10 min
+        seg(at(13, 3, 20), at(13, 3, 28), .awake),                  // awake: not counted
+        seg(at(13, 3, 28), at(13, 6, 30), .asleep),
+        seg(at(13, 2, 0), at(13, 5, 0), .asleep, watch: false),     // iPhone or another app: ignored
+        seg(at(12, 14, 0), at(12, 15, 0), .asleep),                 // yesterday's nap, before 18:00: outside
+        seg(at(13, 13, 0), at(13, 13, 30), .asleep),                // after 12:00 today: outside
+    ]
+    guard let night = SleepNight.lastNight(segments, asOf: now, calendar: calendar) else {
+        throw Failure(description: "no night found")
+    }
+    // 23:52–03:20 merged (3 h 28 m) + 03:28–06:30 (3 h 2 m) = 6 h 30 m.
+    try require(night.asleep == 6 * 3_600 + 30 * 60, "asleep total \(night.asleep)")
+    try require(night.start == at(12, 23, 52) && night.end == at(13, 6, 30), "start and end")
+    try require(SleepNight.lastNight([seg(at(12, 23, 0), at(13, 6, 0), .inBed)], asOf: now, calendar: calendar) == nil,
+                "in bed only is no sleep")
+    try require(SleepNight.lastNight([seg(at(12, 23, 0), at(13, 6, 0), .asleep, watch: false)], asOf: now, calendar: calendar) == nil,
+                "only non-Watch records is no sleep")
+    try require(SleepNight.lastNight([], asOf: now, calendar: calendar) == nil, "nothing is none")
+    // Segments crossing the window edges are clipped to it.
+    let clipped = SleepNight.lastNight([seg(at(12, 17, 0), at(12, 19, 0), .asleep), seg(at(13, 11, 0), at(13, 13, 0), .asleep)],
+                                       asOf: now, calendar: calendar)
+    try require(clipped?.asleep == 2 * 3_600, "clipped to 18:00–12:00: \(String(describing: clipped?.asleep))")
+    // Display: a duration and a span, never a score or a judgement; none says 暫無資料.
+    let shown = SleepDisplay.text(night, now: now, calendar: calendar)
+    try require(shown.value == "6 小時 30 分", shown.value)
+    try require(shown.detail?.contains("–") == true, shown.detail ?? "")
+    try require(SleepDisplay.text(nil, now: now, calendar: calendar).value == "暫無資料", "none is 暫無資料")
+    for word in ["分數", "好", "不足", "建議", "正常", "比平常"] {
+        try require(!shown.value.contains(word) && !(shown.detail ?? "").contains(word), "no \(word)")
+    }
+}
+
 private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("Mock flow, persisted history, and closed score", offlineFlow),
     ("TC-026-D synthetic companion payload", watchDemoPayload),
@@ -859,6 +906,7 @@ private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("ADR-009: SDNN context evidence counts only", sdnnContextEvidence),
     ("TC-040: the reading guide teaches without judging", readingGuide),
     ("TC-025: feelings are stored apart, validated and clearable", feelingLog),
+    ("TC-041: last night sleep is summed from Watch records only", lastNightSleep),
 ]
 
 let base = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? NSTemporaryDirectory(), isDirectory: true)

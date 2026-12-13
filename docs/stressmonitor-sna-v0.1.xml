@@ -67,6 +67,7 @@
     <element identifier="DO18" xsi:type="DataObject"><name xml:lang="zh-Hant">Blood Oxygen</name><documentation xml:lang="zh-Hant">血氧飽和度樣本。責任：提供獨立時點，只顯示數值與時間。</documentation></element>
     <element identifier="DO19" xsi:type="DataObject"><name xml:lang="zh-Hant">Reading Guide</name><documentation xml:lang="zh-Hant">各數據的固定說明。責任：教使用者怎麼讀，不判斷好壞。</documentation></element>
     <element identifier="DO20" xsi:type="DataObject"><name xml:lang="zh-Hant">Feeling Entry</name><documentation xml:lang="zh-Hant">使用者在 iPhone 輸入的感受。責任：讓使用者對照自己的感受與 HRV，不進入評估。</documentation></element>
+    <element identifier="DO21" xsi:type="DataObject"><name xml:lang="zh-Hant">Last Night Sleep</name><documentation xml:lang="zh-Hant">昨晚 Apple Watch 記錄的睡著時間加總與起訖。責任：提供背景資訊，只顯示數值與時間。</documentation></element>
     <element identifier="DEV01" xsi:type="Device"><name xml:lang="zh-Hant">iPhone</name><documentation xml:lang="zh-Hant">承載 iOS 與 App 的實體裝置。責任：提供本機運算及呈現。</documentation></element>
     <element identifier="DEV02" xsi:type="Device"><name xml:lang="zh-Hant">Apple Watch</name><documentation xml:lang="zh-Hant">主要生理樣本來源。責任：在 Apple 平台管理下記錄與同步。</documentation></element>
     <element identifier="TF01" xsi:type="TechnologyFunction"><name xml:lang="zh-Hant">Apple Health 本機資料存取</name><documentation xml:lang="zh-Hant">Apple 提供的 HealthKit 授權及資料行為。責任：執行查詢與權限隔離。</documentation></element>
@@ -215,5 +216,7 @@
     <relationship identifier="REL138" xsi:type="Access" source="AF07" target="DO20" accessType="Write"><name xml:lang="zh-Hant">今日頁記錄感受</name></relationship>
     <relationship identifier="REL139" xsi:type="Access" source="AF06" target="DO20" accessType="Read"><name xml:lang="zh-Hant">趨勢圖顯示感受時間軸</name></relationship>
     <relationship identifier="REL140" xsi:type="Access" source="AF09" target="DO20" accessType="Write"><name xml:lang="zh-Hant">本機保存與清除</name></relationship>
+    <relationship identifier="REL141" xsi:type="Access" source="AF02" target="DO21" accessType="Write"><name xml:lang="zh-Hant">取得並依 BR-26 整理</name></relationship>
+    <relationship identifier="REL142" xsi:type="Access" source="AF07" target="DO21" accessType="Read"><name xml:lang="zh-Hant">組合 Today</name></relationship>
   </relationships>
 </model>

@@ -4,7 +4,7 @@ import Foundation
 // Every physiological sentence is backed by one of the listed, checked sources (URLs live in docs/31: the app never links out). Text approved by the owner on 2026-12-12.
 public enum ReadingGuide {
     public enum Topic: String, CaseIterable, Sendable, Identifiable {
-        case gauge, hrv, heartRate, restingHeartRate, respiratoryRate, oxygenSaturation, steps
+        case gauge, hrv, heartRate, restingHeartRate, respiratoryRate, oxygenSaturation, steps, sleep
         public var id: String { rawValue }
     }
 
@@ -69,6 +69,12 @@ public enum ReadingGuide {
                   howToRead: String(localized: "這裡只顯示最近一筆的數字和時間。手錶通常在你沒在動、或睡覺時偶爾量一次。"),
                   influences: String(localized: "錶帶太鬆、在冷的地方、某些刺青、手在動或手臂垂著握拳，都可能讓量測失敗或不準。"),
                   sources: [bloodOxygen])
+        case .sleep:
+            // ADR-013. Describes how the number is made; no physiological claim, so no source is needed.
+            Entry(topic: topic, title: String(localized: "昨晚睡眠"),
+                  whatItIs: String(localized: "Apple Watch 記錄的睡著時間加總，從前一天傍晚到今天中午之間計算，清醒和只是躺在床上的時間不算。"),
+                  howToRead: String(localized: "下面是第一次睡著到最後一次醒來的時間。這裡只看 Apple Watch 的紀錄，所以可能和健康 App 的數字有一點不同；沒有戴錶睡覺時會顯示暫無資料。"),
+                  influences: nil, sources: [])
         case .steps:
             Entry(topic: topic, title: String(localized: "今日步數"),
                   whatItIs: String(localized: "從今天凌晨到現在，Apple 健康記錄到的步數合計。"),

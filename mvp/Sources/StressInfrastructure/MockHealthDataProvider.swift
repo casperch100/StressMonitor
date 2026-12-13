@@ -17,6 +17,24 @@ public struct MockHealthDataProvider: HealthDataProvider {
 
     public func authorize() async -> Access { .completed }
 
+    /// BR-26. A repeatable synthetic night from the Watch: 23:50–06:30 with ten minutes awake (6 h 30 m asleep).
+    public func lastNightSleep(asOf: Date, calendar: Calendar) async -> SleepReading {
+        if scenario == .missing || scenario == .queryError { return .none }
+        let today = calendar.startOfDay(for: asOf)
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
+              let start = calendar.date(bySettingHour: 23, minute: 50, second: 0, of: yesterday),
+              let awakeStart = calendar.date(bySettingHour: 3, minute: 10, second: 0, of: today),
+              let awakeEnd = calendar.date(bySettingHour: 3, minute: 20, second: 0, of: today),
+              let end = calendar.date(bySettingHour: 6, minute: 30, second: 0, of: today),
+              end <= asOf else { return .none }
+        let night = SleepNight.lastNight([
+            SleepSegment(start: start, end: awakeStart, stage: .asleep, fromWatch: true),
+            SleepSegment(start: awakeStart, end: awakeEnd, stage: .awake, fromWatch: true),
+            SleepSegment(start: awakeEnd, end: end, stage: .asleep, fromWatch: true),
+        ], asOf: asOf, calendar: calendar)
+        return night.map(SleepReading.night) ?? .none
+    }
+
     /// A repeatable synthetic count: 9,600 steps spread evenly over the local day, in tens.
     public func dailySteps(dayStart: Date, asOf: Date) async -> StepsReading {
         if scenario == .missing || scenario == .queryError { return .none }

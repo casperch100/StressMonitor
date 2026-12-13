@@ -16,6 +16,8 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
         do {
             var types = try Set<HKObjectType>(Metric.allCases.map { try sampleType($0) })
             if let steps = HKObjectType.quantityType(forIdentifier: .stepCount) { types.insert(steps) }
+            // BR-26 (ADR-013). Sleep records, read only.
+            if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.insert(sleep) }
             try await store.requestAuthorization(toShare: [], read: types)
             return Task.isCancelled ? .cancelled : .completed
         } catch let error as HKError where error.code == .errorUserCanceled {
@@ -60,6 +62,38 @@ public final class HealthKitProvider: HealthDataProvider, @unchecked Sendable {
             }
             guard let sum, sum.isFinite, sum >= 0 else { return .none }
             return .count(Int(sum.rounded()), asOf: asOf)
+        } catch {
+            return .none
+        }
+    }
+
+    /// BR-26, DC-13. Last night's Apple Watch sleep records, summed by `SleepNight`. Any failure or no records is none.
+    public func lastNightSleep(asOf: Date, calendar: Calendar) async -> SleepReading {
+        guard HKHealthStore.isHealthDataAvailable(),
+              let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
+              let window = SleepNight.window(asOf: asOf, calendar: calendar) else { return .none }
+        // Records that overlap the window; SleepNight clips them to it.
+        let predicate = HKQuery.predicateForSamples(withStart: window.start, end: window.end, options: [])
+        do {
+            let segments: [SleepSegment] = try await run { finish in
+                HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) {
+                    _, samples, error in
+                    if let error { finish(.failure(error)); return }
+                    let mapped = (samples as? [HKCategorySample] ?? []).compactMap { sample -> SleepSegment? in
+                        guard let value = HKCategoryValueSleepAnalysis(rawValue: sample.value) else { return nil }
+                        let stage: SleepStage
+                        switch value {
+                        case .inBed: stage = .inBed
+                        case .awake: stage = .awake
+                        default: stage = .asleep // core, deep, REM, unspecified
+                        }
+                        let fromWatch = sample.sourceRevision.productType?.hasPrefix("Watch") ?? false
+                        return SleepSegment(start: sample.startDate, end: sample.endDate, stage: stage, fromWatch: fromWatch)
+                    }
+                    finish(.success(mapped))
+                }
+            }
+            return SleepNight.lastNight(segments, asOf: asOf, calendar: calendar).map(SleepReading.night) ?? .none
         } catch {
             return .none
         }
