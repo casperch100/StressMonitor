@@ -790,6 +790,8 @@ private func readingGuide(_: LocalStore) async throws {
     try require(ReadingGuide.entry(.hrv).howToRead.contains("不一定比較好"), "HRV says higher is not always better")
     try require(ReadingGuide.entry(.gauge).howToRead.contains("不代表好或壞"), "the gauge says position is not good or bad")
     try require(ReadingGuide.entry(.respiratoryRate).howToRead.contains("昨晚"), "respiration says the latest value is often last night (BR-11)")
+    // ADR-013 (2026-12-13). HealthKit never says whether reading was denied, so the card names both causes of 暫無資料.
+    try require(ReadingGuide.entry(.sleep).howToRead.contains("沒有允許讀取睡眠"), "sleep card names the permission case")
     try require(ReadingGuide.reminder.contains("不是醫療檢測") && ReadingGuide.reminder.contains("醫師"), "the shared reminder")
     try require(Set(ReadingGuide.sources.map(\.id)) == ["S1", "S2", "S3"], "three verified sources")
 }

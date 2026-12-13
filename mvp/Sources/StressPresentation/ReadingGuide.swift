@@ -73,7 +73,7 @@ public enum ReadingGuide {
             // ADR-013. Describes how the number is made; no physiological claim, so no source is needed.
             Entry(topic: topic, title: String(localized: "昨晚睡眠"),
                   whatItIs: String(localized: "Apple Watch 記錄的睡著時間加總，從前一天傍晚到今天中午之間計算，清醒和只是躺在床上的時間不算。"),
-                  howToRead: String(localized: "下面是第一次睡著到最後一次醒來的時間。這裡只看 Apple Watch 的紀錄，所以可能和健康 App 的數字有一點不同；沒有戴錶睡覺時會顯示暫無資料。"),
+                  howToRead: String(localized: "下面是第一次睡著到最後一次醒來的時間。這裡只看 Apple Watch 的紀錄，所以可能和健康 App 的數字有一點不同。沒有戴錶睡覺，或沒有允許讀取睡眠時，會顯示暫無資料；可以到設定頁請求權限，或在 Apple 健康查看。"),
                   influences: nil, sources: [])
         case .steps:
             Entry(topic: topic, title: String(localized: "今日步數"),
