@@ -442,6 +442,15 @@ private func freshnessWording(_ disk: LocalStore) async throws {
     try require(Status.contextExcluded.title == "這筆先不拿來比較", "context excluded wording")
     try require(Status.policyUnavailable.title == "先看看這筆數字", "policy unavailable wording")
     try require(AssessmentText.summary(status: .ready, direction: .within) == "跟你平常差不多", "within wording (2026-12-13 rewrite)")
+    // AC-010 (2026-12-13). Not comparable but measured: lead with the number, not with "not compared".
+    for status in [Status.contextExcluded, .policyUnavailable, .buildingBaseline] {
+        try require(AssessmentText.leadsWithValue(status: status, value: 43), "\(status) leads with the value")
+        try require(!AssessmentText.leadsWithValue(status: status, value: nil), "\(status) without a value keeps its title")
+    }
+    for status in [Status.ready, .stale, .paused, .noVisibleSamples, .invalidData, .sourceUnavailable, .unavailable] {
+        try require(!AssessmentText.leadsWithValue(status: status, value: 43), "\(status) keeps its title")
+    }
+    try require(AssessmentText.notComparedNote == "還不跟你的平常比較", "the quiet note under the number")
     // docs/27 (2026-12-13). The approved rewrite: plain, second person, still no judgement or reassurance.
     let approved: [Status: String] = [.paused: "讀取先暫停了", .sourceUnavailable: "目前拿不到資料", .unavailable: "剛剛沒更新成功",
         .noVisibleSamples: "還沒有量測可以看", .invalidData: "這筆資料先不解讀", .stale: "這是一陣子前的量測",

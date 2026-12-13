@@ -15,6 +15,7 @@
 | TC-009 | AC-009 | Unit／研究 | 先以合成輸入驗證拒絕開啟。僅在 Phase 2 核准後驗證邊界、同值與 Py／Swift 一致。 |
 | TC-010 | AC-010 | UI／UAT | 斷言 reason code 到 zh-Hant 字串；UAT 要求正確複述原因及限制。 |
 | TC-010-G | AC-010 | Unit／UI | MVPChecks 驗證 DC-10：位置與刻度範圍、各狀態（within／above／below／noBaseline／stale／hidden）、量值等於 lower／upper 的邊界、無範圍、被夾住的位置；UI 檢查主畫面同時有狀態文字、儀表與毫秒值，且無分數字樣。 |
+| TC-010-V | AC-010 | UI | 合成「活動中」情境（不能比較但有數值）：大字為 HRV 數值與「毫秒」，有「還不跟你的平常比較」，沒有「這筆先不拿來比較」大標題；MVPChecks 檢查哪些狀態以數值為主。 |
 | TC-011 | AC-011 | Integration | 用不同測量、匯入、計算時刻與跨時區輸入驗證 Today 和紀錄。 |
 | TC-011-R | AC-011 | Unit／UI | MVPChecks 驗證狀態標題不含「這次」、`SourceText` 的上次成功讀取與尚未讀取文字；iPhone UI 測試以 `-uiTestAppleHealthMode` 確認進入 Apple 健康模式即讀取並顯示上次成功讀取，Today 與 Trends 不出現「這次」。 |
 | TC-012 | AC-012 | Unit／UI | 注入不連續今日點、全天無資料及 DST，檢查缺口與不跨日。 |

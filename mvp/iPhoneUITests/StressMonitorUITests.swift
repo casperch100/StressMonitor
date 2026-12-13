@@ -171,6 +171,20 @@ final class StressMonitorUITests: XCTestCase {
         app.buttons["完成"].tap()
     }
 
+    // MARK: - TC-010-V
+
+    /// AC-010 (2026-12-13). Measured but not comparable: the number leads, "not compared" is a quiet line.
+    @MainActor
+    func testNotComparableLeadsWithTheNumber() throws {
+        let app = launch(["-uiTestScenario", "active"])
+        let value = element(app, id: "todayValueHeadline")
+        XCTAssertTrue(value.waitForExistence(timeout: 20), "沒有以數值為主的大字")
+        XCTAssertTrue(value.label.contains("43") && value.label.contains("毫秒"), value.label)
+        XCTAssertTrue(element(app, labelContaining: "還不跟你的平常比較").exists, "缺少小字說明")
+        XCTAssertFalse(app.staticTexts["這筆先不拿來比較"].exists, "不應再用「不比較」當大標題")
+        attachScreenshot(app, "today-value-first")
+    }
+
     // MARK: - TC-025
 
     /// RQ-025, BR-25 (revised 2026-12-13). One tap saves with feedback; tags and a new number edit the same entry;
@@ -179,9 +193,15 @@ final class StressMonitorUITests: XCTestCase {
     func testFeelingIsSavedTaggedAndShownOnTrends() throws {
         let app = launch()
         XCTAssertTrue(app.staticTexts["跟你平常差不多"].waitForExistence(timeout: 20))
+        // 2026-12-13. The card stays folded until asked for.
+        XCTAssertFalse(app.buttons["feeling.level.4"].exists, "1–5 不應一直出現")
+        let open = app.buttons["feeling.open"]
+        scrollUntilHittable(app, open)
+        XCTAssertTrue(open.isHittable, "看不到「記錄現在的感受」")
+        open.tap()
         let four = app.buttons["feeling.level.4"]
+        XCTAssertTrue(four.waitForExistence(timeout: 5), "點了沒有展開")
         scrollUntilHittable(app, four)
-        XCTAssertTrue(four.isHittable, "看不到記錄感受的按鈕")
         XCTAssertTrue(app.staticTexts["1 很輕鬆"].exists && app.staticTexts["5 壓力很大"].exists, "缺少兩端的文字")
         four.tap()
         let saved = element(app, id: "feeling.saved")
@@ -223,7 +243,7 @@ final class StressMonitorUITests: XCTestCase {
         let delete = app.buttons["刪除這筆"]
         scrollUntilHittable(app, delete)
         delete.tap()
-        XCTAssertTrue(app.buttons["feeling.level.4"].waitForExistence(timeout: 5), "刪除後應可重新記錄")
+        XCTAssertTrue(app.buttons["feeling.open"].waitForExistence(timeout: 5), "刪除後應回到收起的一行")
         XCTAssertFalse(element(app, id: "feeling.collapsed").exists)
         tab(app, "趨勢").tap()
         XCTAssertFalse(element(app, id: "feelingLane").waitForExistence(timeout: 3), "刪除後趨勢頁仍有感受")

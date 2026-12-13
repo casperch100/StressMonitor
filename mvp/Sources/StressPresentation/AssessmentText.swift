@@ -22,6 +22,18 @@ public extension Status {
 }
 
 public enum AssessmentText {
+    /// AC-010 (2026-12-13). Measured but not comparable: the number leads and this quiet note follows.
+    public static let notComparedNote = String(localized: "還不跟你的平常比較")
+
+    /// AC-010. Which states lead with the HRV number instead of their title. Display only; no rule changes.
+    public static func leadsWithValue(status: Status, value: Double?) -> Bool {
+        guard value != nil else { return false }
+        switch status {
+        case .contextExcluded, .policyUnavailable, .buildingBaseline: return true
+        default: return false
+        }
+    }
+
     public static func summary(status: Status, direction: Direction?) -> String {
         guard status == .ready else { return status.title }
         switch direction {

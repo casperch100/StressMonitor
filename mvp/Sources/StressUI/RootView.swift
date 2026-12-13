@@ -297,12 +297,34 @@ public struct StressRootView: View {
                 if let dashboard = model.dashboard {
                     let current = dashboard.current
                     let gauge = RangeGaugeModel(current)
+                    let leads = AssessmentText.leadsWithValue(status: current.status, value: current.value)
+                    if leads, let value = current.value {
+                        // AC-010 (2026-12-13). Not comparable yet: the number is what the person has, so it leads.
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("HRV · 心率變異性").font(.subheadline).foregroundStyle(.secondary)
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                    Text(value.formatted(.number.precision(.fractionLength(0...1))))
+                                        .font(.largeTitle.weight(.semibold)).monospacedDigit()
+                                    Text("毫秒").font(.title3).foregroundStyle(.secondary)
+                                }
+                                .accessibilityElement(children: .combine)
+                                .accessibilityAddTraits(.isHeader)
+                                .accessibilityIdentifier("todayValueHeadline")
+                                GuideButton(.hrv)
+                            }
+                            Text(AssessmentText.notComparedNote + (current.measuredAt.map { " · 量測 " + DisplayTime.text($0, now: Date()) } ?? ""))
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        .padding(.top, 40)
+                    } else {
                     // BR-18. One idea per screen: where today sits against your own usual range.
                     Text(current.summary)
                         .font(.largeTitle.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
                         .padding(.top, 40)
-                    if gauge.isVisible, let value = gauge.value {
+                    }
+                    if !leads, gauge.isVisible, let value = gauge.value {
                         RangeGauge(model: gauge).padding(.top, 28)
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(value.formatted(.number.precision(.fractionLength(0...1))))
@@ -317,7 +339,7 @@ public struct StressRootView: View {
                         .accessibilityElement(children: .contain)
                         .padding(.top, 8)
                         GuideLink(.gauge).padding(.top, 6)
-                    } else if let measured = current.measuredAt {
+                    } else if !leads, let measured = current.measuredAt {
                         Text("量測時間 \(DisplayTime.text(measured, now: Date()))")
                             .font(.subheadline).foregroundStyle(.secondary).padding(.top, 16)
                     }
@@ -328,7 +350,7 @@ public struct StressRootView: View {
                     GuideLink(nil).padding(.top, 10)
                     // RQ-025. The core daily action: say how stressed you feel right now.
                     FeelingCard(model: model).padding(.top, 28)
-                    if current.baseline != nil || (!gauge.isVisible && current.value != nil) {
+                    if current.baseline != nil || (!gauge.isVisible && current.value != nil && !leads) {
                         DisclosureGroup("查看比較依據") {
                             VStack(alignment: .leading, spacing: 10) {
                                 if !gauge.isVisible, let value = current.value {
@@ -527,19 +549,35 @@ private struct DataSourceNote: View {
 /// card into one confirming line. For three minutes there is no new entry, only 修改 of the same one.
 private struct FeelingCard: View {
     @ObservedObject var model: AppModel
+    /// 2026-12-13. Folded by default: the app does not keep asking how you feel.
+    @State private var open = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 5)) { context in
             VStack(alignment: .leading, spacing: 10) {
-                Text("記錄現在的感受").font(.headline).accessibilityAddTraits(.isHeader)
                 let latest = model.feelings.last
                 if model.feelingEditing, let entry = model.lastFeeling {
+                    Text("記錄現在的感受").font(.headline).accessibilityAddTraits(.isHeader)
                     editor(entry, now: context.date)
                 } else if let latest, FeelingCooldown.isActive(latest: latest.recordedAt, now: context.date) {
+                    Text("記錄現在的感受").font(.headline).accessibilityAddTraits(.isHeader)
                     collapsed(latest, now: context.date)
-                } else {
-                    levels(selected: nil) { level in Task { await model.recordFeeling(level) } }
+                } else if open {
+                    HStack {
+                        Text("記錄現在的感受").font(.headline).accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        Button("收起") { open = false }.font(.subheadline)
+                    }
+                    levels(selected: nil) { level in
+                        open = false
+                        Task { await model.recordFeeling(level) }
+                    }
                     ends
+                } else {
+                    Button { open = true } label: {
+                        Label("記錄現在的感受", systemImage: "plus.circle").font(.headline)
+                    }
+                    .accessibilityIdentifier("feeling.open")
                 }
                 if model.feelingFailed {
                     Text("剛剛沒存成功，請再點一次。").font(.footnote).foregroundStyle(.secondary)
@@ -547,7 +585,7 @@ private struct FeelingCard: View {
             }
         }
         .sensoryFeedback(.success, trigger: model.lastFeeling?.id)
-        .onDisappear { model.finishFeeling() }
+        .onDisappear { model.finishFeeling(); open = false }
     }
 
     private func levels(selected: Int?, tap: @escaping (Int) -> Void) -> some View {
