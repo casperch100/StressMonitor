@@ -6,7 +6,7 @@
 
 1. 以支援上傳的 Xcode 與 iOS SDK 開啟 `mvp/StressMonitor.xcodeproj`。目前候選為 `StressMonitor` scheme、Bundle ID `com.casperch100.StressMonitor`、版本 `0.3.0`、build `1`、iOS 17 部署下限。Bundle ID、版本與 build 需與 App Store Connect 記錄及已上傳歷史核對。
 2. 選擇已確認的 Apple Developer Program Team，核對 App ID、HealthKit capability、distribution signing 及 profile。App Store Connect 先建立 iOS app record，檢查帳號有上傳所需角色並完成適用協議。Personal Team 的真機開發簽署與 TestFlight 發布資格分開取證。
-3. 在 Simulator 或受控裝置確認 Release build 預設走合成資料，並留下冒煙測試結果。產出 signed Archive，檢查 build 對應 commit、SDK、簽署、entitlements、bundle 資源、隱私報告、App Icon 及 export compliance 決策。
+3. 在 Simulator 或受控裝置確認 Release build 只使用 Apple 健康、沒有示範模式入口（ADR-012、BR-23），並留下冒煙測試結果；截圖與分享材料改用 Debug 測試版的合成資料。產出 signed Archive，檢查 build 對應 commit、SDK、簽署、entitlements、bundle 資源、隱私報告、App Icon 及 export compliance 決策。
 4. 確認測試聯絡與收件 email 可用。實際上傳前取得擁有人核准，選定受限測試對象。上傳後等 Apple 處理完成，記錄 processing status、實際 build number 及 export compliance 狀態。
 
 Apple 自 2026-04-28 起要求以 Xcode 26 或更新版與 iOS 26 SDK 上傳 iOS app。上傳 SDK 要求與 App 的部署下限分開。實際上傳前重查。[Apple SDK 最低要求](https://developer.apple.com/support/upcoming-requirements/) · [建立 app record](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/) · [上傳 build](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds)

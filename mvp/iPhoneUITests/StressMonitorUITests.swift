@@ -41,9 +41,9 @@ final class StressMonitorUITests: XCTestCase {
         let app = launch(["-uiTestScenario", "missing"])
         let steps = element(app, id: "todaySteps")
         XCTAssertTrue(steps.waitForExistence(timeout: 20))
-        XCTAssertTrue(steps.label.contains("目前沒有可顯示的步數"), steps.label)
-        XCTAssertTrue(element(app, id: "todayRespiration").label.contains("目前沒有可顯示的呼吸率"))
-        XCTAssertTrue(element(app, id: "todayOxygen").label.contains("目前沒有可顯示的血氧"))
+        XCTAssertTrue(steps.label.contains("暫無資料"), steps.label)
+        XCTAssertTrue(element(app, id: "todayRespiration").label.contains("暫無資料"))
+        XCTAssertTrue(element(app, id: "todayOxygen").label.contains("暫無資料"))
         XCTAssertFalse(element(app, labelContaining: "0 步").exists, "缺失不可顯示為 0")
         XCTAssertFalse(element(app, labelContaining: "平常範圍").exists, "沒有資料時不應顯示儀表")
         assertNoJudgement(app)
@@ -82,7 +82,9 @@ final class StressMonitorUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["近 7 天"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["每個點是一筆量測，淡色帶是你平常的範圍。"].exists, "缺少點與範圍帶的說明")
         XCTAssertTrue(app.staticTexts["今日資料仍可能更新。"].exists, "缺少今天未結束的說明")
-        XCTAssertTrue(app.staticTexts["量測紀錄"].exists)
+        // 2026-12-13 (owner). Trends keeps only the 7-day chart; the record list is gone.
+        XCTAssertFalse(app.staticTexts["量測紀錄"].exists, "趨勢頁不應再列出量測紀錄")
+        XCTAssertFalse(app.buttons["查看量測細節"].exists, "趨勢頁不應再有量測細節")
         assertNoJudgement(app)
         XCTAssertFalse(element(app, labelContaining: "這次").exists, "趨勢頁不應出現「這次」")
         attachScreenshot(app, "trends")
@@ -100,7 +102,11 @@ final class StressMonitorUITests: XCTestCase {
         XCTAssertTrue(source.waitForExistence(timeout: 20))
         XCTAssertTrue(source.label.hasPrefix("資料來源：Apple 健康 · "), source.label)
         XCTAssertTrue(source.label.contains("上次成功讀取") || source.label.contains("尚未成功讀取"), source.label)
+        // BR-23 (ADR-012). With no data the person can grant read access from Today; there is no demo mode.
+        XCTAssertTrue(app.buttons["允許讀取 Apple 健康"].waitForExistence(timeout: 10), "今日頁沒有允許讀取的入口")
         tab(app, "設定").tap()
+        XCTAssertFalse(app.buttons["切換至示範資料"].exists, "不應有示範資料切換")
+        XCTAssertFalse(element(app, labelContaining: "示範資料").exists, "Apple 健康模式不應提到示範資料")
         let queried = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@",
                                   "查詢暫時未完成", "目前沒有可讀資料", "已讀到資料")).firstMatch
@@ -156,6 +162,54 @@ final class StressMonitorUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["怎麼讀這些數字"].waitForExistence(timeout: 5), "沒有完整說明")
         attachScreenshot(app, "guide-all")
         app.buttons["完成"].tap()
+    }
+
+    // MARK: - TC-025
+
+    /// RQ-025, BR-25. One tap saves a feeling, tags are optional, the trend chart shows it on its own lane,
+    /// and it can be deleted. Each launch starts from an empty local store.
+    @MainActor
+    func testFeelingIsSavedTaggedAndShownOnTrends() throws {
+        let app = launch()
+        XCTAssertTrue(app.staticTexts["跟你平常差不多"].waitForExistence(timeout: 20))
+        let four = app.buttons["feeling.level.4"]
+        scrollUntilHittable(app, four)
+        XCTAssertTrue(four.isHittable, "看不到記錄感受的按鈕")
+        XCTAssertTrue(app.staticTexts["1 很輕鬆"].exists && app.staticTexts["5 壓力很大"].exists, "缺少兩端的文字")
+        four.tap()
+        let saved = element(app, id: "feeling.saved")
+        XCTAssertTrue(saved.waitForExistence(timeout: 5), "點了數字沒有儲存")
+        XCTAssertTrue(saved.label.contains("感受 4"), saved.label)
+        let meeting = app.buttons["feeling.tag.meeting"]
+        scrollUntilHittable(app, meeting)
+        meeting.tap()
+        XCTAssertTrue(waitUntil(5) { meeting.isSelected }, "標籤沒有被選取")
+        assertNoJudgement(app)
+        attachScreenshot(app, "feeling-saved")
+
+        tab(app, "趨勢").tap()
+        let lane = element(app, id: "feelingLane")
+        XCTAssertTrue(lane.waitForExistence(timeout: 10), "趨勢頁沒有感受時間軸")
+        XCTAssertTrue(lane.label.contains("感受 4"), lane.label)
+        attachScreenshot(app, "trends-feeling")
+
+        tab(app, "今日").tap()
+        let delete = app.buttons["刪除這筆"]
+        scrollUntilHittable(app, delete)
+        delete.tap()
+        XCTAssertFalse(element(app, id: "feeling.saved").waitForExistence(timeout: 2), "刪除後仍顯示")
+        tab(app, "趨勢").tap()
+        XCTAssertFalse(element(app, id: "feelingLane").waitForExistence(timeout: 3), "刪除後趨勢頁仍有感受")
+    }
+
+    @MainActor
+    private func waitUntil(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline {
+            if condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        return condition()
     }
 
     @MainActor

@@ -30,7 +30,7 @@ public struct Batch: Sendable {
 
 /// BR-14, BR-16. Where the provider's samples come from. Only the isolated synthetic provider declares
 /// `.synthetic`; any provider that does not declare it is treated as real health data.
-public enum DataProvenance: String, Sendable {
+public enum DataProvenance: String, Codable, Sendable {
     case synthetic, health
 }
 

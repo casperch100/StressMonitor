@@ -8,8 +8,8 @@ public enum VitalsDisplay {
                             locale: Locale = .current) -> (value: String, detail: String?) {
         guard let value, value.isFinite, value > 0 else {
             switch kind {
-            case .respiratoryRate: return (String(localized: "目前沒有可顯示的呼吸率"), nil)
-            case .oxygenSaturation: return (String(localized: "目前沒有可顯示的血氧"), nil)
+            case .respiratoryRate: return (String(localized: "暫無資料"), nil)
+            case .oxygenSaturation: return (String(localized: "暫無資料"), nil)
             }
         }
         let number = value.formatted(.number.precision(.fractionLength(0...1)).locale(locale))

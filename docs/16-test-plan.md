@@ -18,7 +18,7 @@
 | TC-011 | AC-011 | Integration | 用不同測量、匯入、計算時刻與跨時區輸入驗證 Today 和紀錄。 |
 | TC-011-R | AC-011 | Unit／UI | MVPChecks 驗證狀態標題不含「這次」、`SourceText` 的上次成功讀取與尚未讀取文字；iPhone UI 測試以 `-uiTestAppleHealthMode` 確認進入 Apple 健康模式即讀取並顯示上次成功讀取，Today 與 Trends 不出現「這次」。 |
 | TC-012 | AC-012 | Unit／UI | 注入不連續今日點、全天無資料及 DST，檢查缺口與不跨日。 |
-| TC-012-T | AC-012 | UI | 趨勢圖以點呈現且不連線、範圍帶存在、無資料日標示「無資料」、今天的點為空心；含缺日的七日範例。 |
+| TC-012-T | AC-012 | UI | 趨勢圖以點呈現且不連線、範圍帶存在、無資料日標示「無資料」、今天的點為空心；含缺日的七日範例。；趨勢頁不出現「量測紀錄」清單（2026-12-13）。 |
 | TC-013 | AC-013 | Integration | 跨月和時區查詢，混基準版本、空日、同測量時間及晚到資料。 |
 | TC-014 | AC-014 | UI／UAT | 檢查設定頁欄位；以成人目標使用者完成 What、Why、Trend 三個複述任務。 |
 | TC-015 | AC-015 | Unit／UI | 覆蓋空資料、過期、未核准 freshness、異常與服務出錯，檢查結果和文案。 |
@@ -27,13 +27,15 @@
 | TC-018 | AC-018 | Privacy／真機 | 檢查 entitlements、依賴、備份排除、離線、記錄與清除；用合成資料做網路測試。 |
 | TC-019 | AC-019 | UI／UAT | UI 測最大字級、VoiceOver、Dark Mode、zh-Hant 與字串外部化。 |
 | TC-019-G | AC-019 | UI／UAT（iPhone UI 測試：`mvp/iPhoneUITests`） | 最大字級、VoiceOver 讀出儀表與趨勢的文字等價、深色模式；灰階截圖仍可辨識狀態；檢查沒有紅綠式好壞色彩。 |
+| TC-019-D | AC-019 | 單元／UI／建置 | BR-23：空欄位文字為「暫無資料」；Apple 健康模式的設定頁沒有示範切換；今日頁在沒有資料時提供「允許讀取 Apple 健康」；Release 二進位不含示範切換文字與測試啟動參數。 |
 | TC-020 | AC-020 | Architecture | 編譯 Pure Swift Domain；查依賴、版本政策與用 mock 驗證 use case。 |
 | TC-021 | AC-021 | 研究／UI | 啟用才驗證完整日、局部日、空日和單次圖層隔離。 |
 | TC-022 | AC-022 | Unit | 啟用才驗證跨月 DST 與空日。 |
 | TC-023 | AC-023 | 真機 | 啟用才在真機檢查喚醒、延遲、鎖定及重送。 |
 | TC-024 | AC-024 | UI／真機 | 啟用才測取消、拒絕、過期及隱私預覽。 |
-| TC-025 | AC-025 | UI | 啟用才驗證自評與生理觀察模型分離。 |
+| TC-025 | AC-025 | 單元／UI／稽核 | MVPChecks：DC-12 驗證（1–5、標籤清單）、儲存與重開、刪除單筆、清除全部、不影響評估；iPhone UI：點數字儲存、加標籤、趨勢頁出現感受標記；privacy_audit：感受紀錄不寫入 HealthKit、不進 WatchConnectivity。 |
 | TC-026 | AC-026 | 真機 | 啟用才測斷線、同步延遲與顯示狀態。 |
+| TC-026-R | AC-026 | 單元／稽核 | MVPChecks：真實摘要標示 Apple 健康、不重算過期；暫停與沒有資料時不產生摘要；payload 欄位白名單；schema 2 使用新的 context key。privacy_audit 第 7 項：白名單不含呼吸率、血氧、感受、心跳序列，暫停必有撤回路徑。 |
 | TC-027 | AC-027 | UI／真機 | 啟用才檢查鎖定狀態、過期與預覽。 |
 | TC-028 | AC-028 | 真機 | 啟用才驗證 timeline 與更新延遲。 |
 | TC-029 | AC-029 | UI | 啟用才驗證文案與資料上下文隔離。 |

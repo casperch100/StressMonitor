@@ -70,6 +70,19 @@ final class WatchDemoUITests: XCTestCase {
         XCTAssertTrue(comparison.waitForExistence(timeout: 5))
     }
 
+    /// ADR-011, BR-24. Without an iPhone summary and without the test-only local demo, the Watch
+    /// shows no numbers and asks the person to open the iPhone app.
+    @MainActor
+    func testNoSummaryAsksToOpenIPhone() {
+        let app = XCUIApplication(bundleIdentifier: bundleID)
+        app.launchArguments = ["-watchIgnoreCompanion"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["請在 iPhone 開啟 StressMonitor"].waitForExistence(timeout: 20), "沒有提示到 iPhone 開啟")
+        XCTAssertFalse(anySource(in: app).exists, "沒有摘要時不應顯示來源與數字")
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "HRV")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "示範")).firstMatch.exists, "不應出現示範")
+    }
+
     // MARK: - Paired run helpers
 
     private func pairedRunStart() throws -> Int {
@@ -83,6 +96,8 @@ final class WatchDemoUITests: XCTestCase {
     @MainActor
     private func launchForPairedRun() -> XCUIApplication {
         let app = XCUIApplication(bundleIdentifier: bundleID)
+        // ADR-012. The local synthetic demo is Debug-only and must be asked for.
+        app.launchArguments = ["-watchDemoLocal"]
         app.launch()
         XCTAssertTrue(anySource(in: app).waitForExistence(timeout: 20), "第一屏沒有來源標示")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "HRV")).firstMatch.waitForExistence(timeout: 20))

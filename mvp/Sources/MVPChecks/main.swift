@@ -150,15 +150,25 @@ private func watchDemoPayload(_ disk: LocalStore) async throws {
     let raw = await service(provider, LocalStore(directory: disk.directory.appendingPathComponent("raw")), policy: nil).refresh()
     try require(WatchDemoSummary(raw) == nil, "unapproved policy cannot produce a Watch payload")
 
-    // P2-5. Health-labelled samples analysed with the synthetic policy still cannot leave the iPhone.
-    let health = await service(HealthLabelledProvider(), LocalStore(directory: disk.directory.appendingPathComponent("health"))).refresh()
+    // ADR-011. Real data now reaches the person's own Watch, always labelled as Apple Health and never as synthetic.
+    let healthService = service(HealthLabelledProvider(), LocalStore(directory: disk.directory.appendingPathComponent("health")))
+    let health = await healthService.refresh()
     try require(health.provenance == .health && dashboard.provenance == .synthetic, "provider provenance reaches the dashboard")
-    try require(health.current.specVersion == synthetic.specVersion, "health fixture uses the synthetic policy version")
-    try require(WatchDemoSummary(health) == nil, "health provenance cannot produce a Watch payload")
+    guard let healthSummary = WatchDemoSummary(health) else { throw Failure(description: "real Watch summary is missing") }
+    try require(healthSummary.provenance == .health, "a real summary is labelled Apple Health")
+    try require(!healthSummary.isStale(at: .distantFuture), "no unapproved freshness parameter is applied to real data on the Watch")
+    // ADR-011. Paused data never leaves the iPhone; the iPhone retracts instead.
+    let paused = await healthService.setPaused(true)
+    try require(WatchDemoSummary(paused) == nil, "a paused dashboard produces no Watch payload")
+    // ADR-011. With nothing to show, the iPhone retracts instead of sending an empty summary.
+    let empty = await service(MockHealthDataProvider(scenario: .missing, calendar: utc()), LocalStore(directory: disk.directory.appendingPathComponent("empty"))).refresh()
+    try require(empty.current.value == nil && empty.heartRate == nil, "missing scenario has no values")
+    try require(WatchDemoSummary(empty) == nil, "a dashboard with nothing to show produces no Watch payload")
 
     guard let summary = WatchDemoSummary(dashboard) else {
         throw Failure(description: "synthetic Watch payload is missing")
     }
+    try require(summary.provenance == .synthetic, "a synthetic summary stays labelled synthetic")
     try require(summary.hrv == synthetic.value && summary.measuredAt == synthetic.measuredAt &&
                 summary.lower == synthetic.baseline?.lower && summary.direction == synthetic.direction,
                 "Watch preserves the synthetic measurement and comparison")
@@ -166,9 +176,11 @@ private func watchDemoPayload(_ disk: LocalStore) async throws {
     try require(WatchDemoSummary.decode(encoded) == summary, "Watch payload round trip")
     try require(summary.heartRate == 68 && summary.heartRateMeasuredAt == dashboard.heartRate?.end, "Watch carries the synthetic heart rate and its own time")
     var fields = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] ?? [:]
-    let allowed: Set<String> = ["schema", "status", "direction", "hrv", "lower", "upper", "measuredAt", "calculatedAt", "steps", "heartRate", "heartRateMeasuredAt"]
+    // ADR-011. The whitelist: no respiration, blood oxygen, feelings, series or raw samples.
+    let allowed: Set<String> = ["schema", "provenance", "status", "direction", "hrv", "lower", "upper", "measuredAt", "calculatedAt", "steps", "heartRate", "heartRateMeasuredAt"]
     try require(Set(fields.keys) == allowed, "Watch payload includes only the display fields")
-    fields["schema"] = 2
+    try require(WatchDemoSummary.contextKey.hasSuffix(".v2") && WatchDemoSummary.retractedKey.hasSuffix(".v2"), "schema 2 uses new context keys")
+    fields["schema"] = 3
     let unsupported = try JSONSerialization.data(withJSONObject: fields)
     try require(WatchDemoSummary.decode(unsupported) == nil, "unsupported Watch payload schema")
 
@@ -410,8 +422,8 @@ private func vitalsDisplay(_ disk: LocalStore) async throws {
     try require(older.value == "96.5 %" && older.detail?.hasPrefix("今天") == false, "an older reading shows its date")
     let none1 = VitalsDisplay.text(.respiratoryRate, value: nil, at: nil, now: now, calendar: calendar, locale: locale)
     let none2 = VitalsDisplay.text(.oxygenSaturation, value: nil, at: nil, now: now, calendar: calendar, locale: locale)
-    try require(none1.value == "目前沒有可顯示的呼吸率" && none1.detail == nil, "respiration missing is neutral")
-    try require(none2.value == "目前沒有可顯示的血氧" && none2.detail == nil, "blood oxygen missing is neutral")
+    try require(none1.value == "暫無資料" && none1.detail == nil, "respiration missing is neutral")
+    try require(none2.value == "暫無資料" && none2.detail == nil, "blood oxygen missing is neutral")
     let words = ["正常", "偏低", "偏高", "異常", "警示", "風險", "缺氧", "過快", "過慢", "不足", "建議", "就醫"]
     for text in [rate.value, rate.detail ?? "", oxygen.value, oxygen.detail ?? "", older.value, none1.value, none2.value] {
         for word in words { try require(!text.contains(word), "no judgement wording: \(word)") }
@@ -458,7 +470,7 @@ private func stepsDisplay(_ disk: LocalStore) async throws {
     try require(shown.value == "3,450 步", "count with a thousands separator")
     try require(shown.detail?.hasPrefix("截至 今天") == true, "as-of time names today")
     let empty = StepsDisplay.text(count: nil, asOf: nil, now: now, calendar: calendar, locale: locale)
-    try require(empty.value == "目前沒有可顯示的步數" && empty.detail == nil, "empty is neutral and never 0")
+    try require(empty.value == "暫無資料" && empty.detail == nil, "empty is neutral and never 0")
     let zero = StepsDisplay.text(count: 0, asOf: now, now: now, calendar: calendar, locale: locale)
     try require(zero.value == "0 步", "a real zero is shown")
     for text in [shown.value, shown.detail ?? "", empty.value, zero.value] {
@@ -782,6 +794,37 @@ private func readingGuide(_: LocalStore) async throws {
     try require(Set(ReadingGuide.sources.map(\.id)) == ["S1", "S2", "S3"], "three verified sources")
 }
 
+
+/// TC-025, BR-25, DC-12. Feelings are the person's own 1–5 entries with fixed tags, kept apart from HRV.
+private func feelingLog(_ disk: LocalStore) async throws {
+    let start = Date(timeIntervalSince1970: 1_788_700_000)
+    try require(FeelingEntry(recordedAt: start, level: 0) == nil && FeelingEntry(recordedAt: start, level: 6) == nil, "level outside 1–5 is refused")
+    try require(FeelingEntry(recordedAt: start, level: 1) != nil && FeelingEntry(recordedAt: start, level: 5) != nil, "1 and 5 are valid")
+    let bad = Data(#"{"id":"6F0A9B1E-2F43-4D8B-9A0C-111111111111","recordedAt":0,"level":9,"tags":[],"version":1}"#.utf8)
+    try require((try? JSONDecoder().decode(FeelingEntry.self, from: bad)) == nil, "a stored level outside 1–5 is refused")
+    let unknown = Data(#"{"id":"6F0A9B1E-2F43-4D8B-9A0C-111111111111","recordedAt":0,"level":3,"tags":["diagnosis"],"version":1}"#.utf8)
+    try require((try? JSONDecoder().decode(FeelingEntry.self, from: unknown)) == nil, "a tag outside the fixed list is refused")
+    try require(FeelingTag.allCases.count == 12 && Set(FeelingTag.allCases.map(\.group)).count == 4, "twelve tags in four groups")
+
+    let directory = disk.directory.appendingPathComponent("feelings")
+    let log = FeelingLog(store: LocalFeelingStore(directory: directory))
+    guard let first = try await log.record(level: 4, at: start),
+          let second = try await log.record(level: 2, at: start.addingTimeInterval(3_600)) else {
+        throw Failure(description: "recording failed")
+    }
+    try await log.setTags([.meeting, .poorSleep], for: first.id)
+    let reopened = FeelingLog(store: LocalFeelingStore(directory: directory))
+    let stored = try await reopened.entries()
+    try require(stored.count == 2 && stored.first?.tags == [.meeting, .poorSleep], "entries and tags survive a reopen")
+    try require(try await reopened.entries(from: start.addingTimeInterval(1), to: start.addingTimeInterval(7_200)).map(\.id) == [second.id], "range query")
+    try await reopened.delete(first.id)
+    try require(try await reopened.entries().map(\.id) == [second.id], "one entry can be deleted")
+    try await reopened.clear()
+    try require(try await FeelingLog(store: LocalFeelingStore(directory: directory)).entries().isEmpty, "clear removes every entry")
+    try require(try await reopened.record(level: 7, at: start) == nil, "recording an invalid level stores nothing")
+    try require(try await reopened.entries().isEmpty, "nothing was stored for the invalid level")
+}
+
 private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("Mock flow, persisted history, and closed score", offlineFlow),
     ("TC-026-D synthetic companion payload", watchDemoPayload),
@@ -803,6 +846,7 @@ private let checks: [(String, (LocalStore) async throws -> Void)] = [
     ("Malformed timestamps cannot advance a type cursor", malformedBatchIsolation),
     ("ADR-009: SDNN context evidence counts only", sdnnContextEvidence),
     ("TC-040: the reading guide teaches without judging", readingGuide),
+    ("TC-025: feelings are stored apart, validated and clearable", feelingLog),
 ]
 
 let base = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? NSTemporaryDirectory(), isDirectory: true)

@@ -1,5 +1,7 @@
 # Apple Watch 合成資料 Demo
 
+> **2026-12-13 更新（ADR-011、ADR-012、BR-24）**：Watch 改為顯示 iPhone 送來的真實資料摘要，不再有使用者可見的合成示範；本文以下為 Demo 階段的設計與驗證紀錄，作為歷史保留。合成資料只在 Debug 測試中使用（`-uiTestResetDemo`、`-watchDemoLocal`、`-watchDemoLocalOnly`）。
+
 ## RQ-026 核准範圍
 
 以 iPhone companion app 交付 watchOS「今日」，顯示最新合成 HRV 與量測時間，並可展開比較區間和原因。共用既有 SDNN 分析與合成政策。此驗收只涵蓋 Demo，AC-026 的真機授權、延遲及健康資料驗證仍待執行。

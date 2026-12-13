@@ -9,7 +9,7 @@ public enum StepsDisplay {
 
     public static func text(count: Int?, asOf: Date?, now: Date, calendar: Calendar = .current,
                             locale: Locale = .current) -> (value: String, detail: String?) {
-        guard let count, count >= 0 else { return (String(localized: "目前沒有可顯示的步數"), nil) }
+        guard let count, count >= 0 else { return (String(localized: "暫無資料"), nil) }
         let number = digits(count, locale: locale)
         let value = "\(number) " + String(localized: "步")
         guard let asOf else { return (value, nil) }

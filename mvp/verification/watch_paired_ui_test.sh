@@ -48,7 +48,8 @@ run_test() {
       echo "$name: mark '$mark' not reached"
       break
     fi
-    if [[ -n $arg ]]; then launch_phone "$arg"; else launch_phone; fi
+    # ADR-012. The iPhone defaults to Apple Health; Debug tests ask for synthetic data explicitly.
+    if [[ -n $arg ]]; then launch_phone "$arg"; else launch_phone -uiTestResetDemo; fi
   done
   wait "$pid" || rc=$?
   grep -E "Test Case .*(passed|failed)|error: -\[" "$log" || true
@@ -62,5 +63,5 @@ xcodebuild build-for-testing -project StressMonitor.xcodeproj -scheme StressMoni
 result=0
 run_test testPairedPhoneSummary local-ready || result=1
 run_test testPairedPhoneRetraction local-ready phone-shown:-uiTestAppleHealthMode || result=1
-launch_phone
+launch_phone -uiTestResetDemo
 exit $result

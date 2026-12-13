@@ -12,10 +12,26 @@ public struct WatchTodayView: View {
         public var usesCompanion: Bool
         /// Removes the Watch's local synthetic store before the first refresh.
         public var resetsLocalDemo: Bool
+        /// ADR-012. The local synthetic demo exists only for Debug UI tests; people never see it.
+        public var localDemo: Bool
 
-        public init(usesCompanion: Bool = true, resetsLocalDemo: Bool = false) {
+        public init(usesCompanion: Bool = true, resetsLocalDemo: Bool = false, localDemo: Bool = false) {
             self.usesCompanion = usesCompanion
             self.resetsLocalDemo = resetsLocalDemo
+            self.localDemo = localDemo
+        }
+
+        /// ADR-012. Debug builds only: `-watchDemoLocalOnly` isolates the local synthetic demo, `-watchDemoLocal`
+        /// adds it next to the iPhone summary. Parsed here because the package, not the app target, defines DEBUG.
+        public static func fromLaunchArguments(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> Options {
+            #if DEBUG
+            if arguments.contains("-watchIgnoreCompanion") { return Options(usesCompanion: false) }
+            let localOnly = arguments.contains("-watchDemoLocalOnly")
+            return Options(usesCompanion: !localOnly, resetsLocalDemo: localOnly,
+                           localDemo: localOnly || arguments.contains("-watchDemoLocal"))
+            #else
+            return Options()
+            #endif
         }
     }
 
@@ -107,17 +123,25 @@ public struct WatchTodayView: View {
                 if showsComparison {
                     VStack(alignment: .leading, spacing: 6) {
                         if let lower = summary.lower, let upper = summary.upper {
-                            Text("示範參考範圍 \(lower, format: .number.precision(.fractionLength(0...1)))–\(upper, format: .number.precision(.fractionLength(0...1))) 毫秒")
+                            Text("\(summary.provenance == .health ? String(localized: "參考範圍") : String(localized: "示範參考範圍")) \(lower, format: .number.precision(.fractionLength(0...1)))–\(upper, format: .number.precision(.fractionLength(0...1))) 毫秒")
                         }
                         if stale {
                             Text("這筆量測已超過示範的有效時間，不作為目前狀態。")
                         } else {
-                            Text(summary.direction == nil ? "這次資料無法與示範基準比較。" : "以量測值與示範歷史的常見範圍比較。")
+                            Text(summary.provenance == .health
+                                 ? (summary.direction == nil ? "這筆資料目前不跟你的平常比較。" : "以這筆量測與你相似情況下的平常範圍比較。")
+                                 : (summary.direction == nil ? "這筆資料無法與示範基準比較。" : "以量測值與示範歷史的常見範圍比較。"))
                         }
                         Text("HRV 會受多種因素影響。")
                     }
                     .font(.caption)
                 }
+            } else if !options.localDemo {
+                // ADR-011. Nothing from the iPhone yet, or it was withdrawn.
+                Text("請在 iPhone 開啟 StressMonitor")
+                    .font(.headline)
+                    .accessibilityIdentifier("watchDemo.empty")
+                Text("手錶會顯示 iPhone 最近一次讀取的摘要。").font(.caption).foregroundStyle(.secondary)
             } else if loadFailed {
                 Text("合成資料 · 示範").font(.caption2).foregroundStyle(.secondary)
                 Text("目前無法載入示範資料。")
@@ -129,8 +153,12 @@ public struct WatchTodayView: View {
     }
 
     private func sourceLine(_ source: Source, _ summary: WatchDemoSummary) -> String {
-        let name = source == .phone ? String(localized: "來自 iPhone 的示範") : String(localized: "手錶本機示範")
         let time = summary.calculatedAt.formatted(date: .omitted, time: .shortened)
+        // ADR-011. Real data says where it came from; synthetic data (Debug tests) stays labelled synthetic.
+        if source == .phone, summary.provenance == .health {
+            return "\(String(localized: "Apple 健康")) · \(String(localized: "來自 iPhone")) · \(time)"
+        }
+        let name = source == .phone ? String(localized: "來自 iPhone 的示範") : String(localized: "手錶本機示範")
         return "\(String(localized: "合成資料")) · \(name) · \(time)"
     }
 
@@ -142,7 +170,7 @@ public struct WatchTodayView: View {
 
     private func start() async {
         if options.usesCompanion { connection.activate() }
-        guard service == nil else { return }
+        guard options.localDemo, service == nil else { return }
         guard let directory = try? LocalStore.appDirectory(for: "watch-synthetic") else {
             loadFailed = true
             return

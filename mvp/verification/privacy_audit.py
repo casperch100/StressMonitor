@@ -52,6 +52,8 @@ def main():
 
     evidence_reader = read(SOURCES / "StressInfrastructure/SDNNEvidenceReader.swift")
     evidence_summary = read(SOURCES / "StressApplication/SDNNContextEvidence.swift")
+    feeling_store = read("Sources/StressInfrastructure/LocalFeelingStore.swift")
+    feeling_log = read("Sources/StressApplication/FeelingLog.swift")
     checks = [
         ("Read-only HealthKit usage and entitlement", (
             read_types_consistent and
@@ -91,7 +93,7 @@ def main():
             and "next.paused = true" in application
             and "state?.revision == snapshot.revision" in application
         )),
-        ("WatchConnectivity carries only provenance-gated synthetic summaries", (
+        ("WatchConnectivity carries only the whitelisted summary to the paired Watch (ADR-011)", (
             connectivity_users == {connection_path}
             and not re.search(r"\b(transferUserInfo|transferCurrentComplicationUserInfo|transferFile|sendMessage|sendMessageData)\b", connection)
             and len(re.findall(r"\bupdateApplicationContext\(", connection)) == 1
@@ -102,6 +104,9 @@ def main():
             and "func publish(_ summary: WatchDemoSummary)" in connection
             and "JSONEncoder().encode(summary)" in connection
             and "dashboard.provenance == .synthetic" in summary
+            and "guard !dashboard.paused else { return nil }" in summary
+            and not re.search(r"respiratory|oxygen|feeling|Feeling|heartbeat|series", summary.split("public struct WatchDemoSummary")[1].split("public static func decode")[0])
+            and "watchDemo.retract()" in views
             and synthetic_providers == {SOURCES / "StressInfrastructure/MockHealthDataProvider.swift"}
             and bool(re.search(r"provenance\s*:\s*DataProvenance\s*\{\s*\.health\s*\}", healthkit))
         )),
@@ -118,6 +123,12 @@ def main():
                 read(path) for path in SOURCES.rglob("*.swift")
                 if path.name not in {"SDNNContextEvidence.swift", "SDNNEvidenceReader.swift", "RootView.swift", "main.swift"}
                 and "MVPUnitChecks" not in str(path))
+        )),
+        ("Feelings stay on the iPhone (BR-25, ADR-010)", (
+            ".completeFileProtection" in feeling_store and "isExcludedFromBackup = true" in feeling_store
+            and not re.search(r"Feeling|feeling", connection + healthkit + summary)
+            and not re.search(r"import\s+(HealthKit|WatchConnectivity)|\bHK[A-Z]\w+|\bWCSession\b|\bURLSession\b", feeling_log + feeling_store)
+            and "feelingLog.clear()" in views
         )),
         ("Inactive scene concealment hook", (
             "if scenePhase != .active" in views

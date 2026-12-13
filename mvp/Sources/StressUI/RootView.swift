@@ -13,17 +13,34 @@ private final class AppModel: ObservableObject {
     @Published private(set) var dashboard: Dashboard?
     @Published private(set) var busy = false
     @Published private(set) var accessMessage: String?
+    @Published private(set) var feelings: [FeelingEntry] = []
+    @Published private(set) var lastFeeling: FeelingEntry?
+    @Published private(set) var feelingFailed = false
+    private let feelingLog: FeelingLog?
     private let demo: MVPService?
     private let live: MVPService?
 
     init() {
         let scenario = Self.launchScenario
+        // BR-23 (ADR-012). People only ever see Apple Health. Synthetic data stays for Debug UI tests
+        // and the macOS preview, which has no HealthKit.
+        #if DEBUG || !os(iOS)
         demo = (try? LocalStore.appDirectory(for: "synthetic")).map {
             #if DEBUG
             // TC-019-G. UI tests start from an empty synthetic store; health data is never touched.
             if ProcessInfo.processInfo.arguments.contains("-uiTestResetDemo") { try? FileManager.default.removeItem(at: $0) }
             #endif
             return MVPService(provider: MockHealthDataProvider(scenario: scenario), store: LocalStore(directory: $0), policy: .synthetic)
+        }
+        #else
+        demo = nil
+        #endif
+        // BR-25. Feelings live in their own protected directory on this iPhone, apart from HRV.
+        feelingLog = (try? LocalStore.appDirectory(for: "feelings")).map {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-uiTestResetDemo") { try? FileManager.default.removeItem(at: $0) }
+            #endif
+            return FeelingLog(store: LocalFeelingStore(directory: $0))
         }
         #if os(iOS)
         live = (try? LocalStore.appDirectory(for: "healthkit")).map {
@@ -43,7 +60,43 @@ private final class AppModel: ObservableObject {
 
     func start() async {
         guard dashboard == nil else { return }
+        await loadFeelings()
         await select(Self.launchMode)
+    }
+
+    // MARK: RQ-025, BR-25. Feelings
+
+    func loadFeelings() async {
+        guard let feelingLog else { return }
+        do { feelings = try await feelingLog.entries(); feelingFailed = false } catch { feelingFailed = true }
+    }
+
+    /// Tapping a level saves at once.
+    func recordFeeling(_ level: Int) async {
+        guard let feelingLog else { return }
+        do {
+            lastFeeling = try await feelingLog.record(level: level, at: Date())
+            feelings = try await feelingLog.entries()
+            feelingFailed = false
+        } catch { feelingFailed = true }
+    }
+
+    func setTags(_ tags: Set<FeelingTag>, for entry: FeelingEntry) async {
+        guard let feelingLog else { return }
+        do {
+            try await feelingLog.setTags(tags, for: entry.id)
+            feelings = try await feelingLog.entries()
+            lastFeeling = feelings.first { $0.id == entry.id }
+        } catch { feelingFailed = true }
+    }
+
+    func deleteFeeling(_ entry: FeelingEntry) async {
+        guard let feelingLog else { return }
+        do {
+            try await feelingLog.delete(entry.id)
+            feelings = try await feelingLog.entries()
+            if lastFeeling?.id == entry.id { lastFeeling = nil }
+        } catch { feelingFailed = true }
     }
 
     /// TC-036–038. Debug builds only: `-uiTestScenario missing|stale|invalid|active|queryError`
@@ -71,9 +124,15 @@ private final class AppModel: ObservableObject {
     /// It never requests permission.
     private static var launchMode: Mode {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-uiTestAppleHealthMode") { return .appleHealth }
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-uiTestAppleHealthMode") { return .appleHealth }
+        if arguments.contains("-uiTestResetDemo") || arguments.contains("-uiTestScenario") { return .synthetic }
         #endif
+        #if os(iOS)
+        return .appleHealth
+        #else
         return .synthetic
+        #endif
     }
 
     func select(_ mode: Mode) async {
@@ -124,6 +183,10 @@ private final class AppModel: ObservableObject {
         busy = true
         defer { busy = false }
         dashboard = await service.clear()
+        // BR-25. Clearing local records removes feelings too.
+        if let feelingLog {
+            do { try await feelingLog.clear(); feelings = []; lastFeeling = nil } catch { feelingFailed = true }
+        }
     }
 }
 
@@ -132,8 +195,9 @@ public struct StressRootView: View {
     #if os(iOS)
     @StateObject private var watchDemo = WatchDemoConnection()
 
+    // ADR-011. Whatever the person sees on the iPhone, reduced to the Watch whitelist.
     private var watchDemoSummary: WatchDemoSummary? {
-        guard model.mode == .synthetic, let dashboard = model.dashboard else { return nil }
+        guard let dashboard = model.dashboard else { return nil }
         return WatchDemoSummary(dashboard)
     }
     #endif
@@ -182,11 +246,8 @@ public struct StressRootView: View {
         #if os(iOS)
         .onAppear { watchDemo.activate() }
         .onChange(of: watchDemoSummary, initial: true) { _, summary in
-            if let summary { watchDemo.publish(summary) }
-        }
-        .onChange(of: model.mode) { _, mode in
-            // P3-7. Leaving the synthetic demo withdraws the summary from the Watch.
-            if mode != .synthetic { watchDemo.retract() }
+            // ADR-011, P3-7. Paused, cleared or nothing to show: the Watch drops what it had.
+            if let summary { watchDemo.publish(summary) } else if model.dashboard != nil { watchDemo.retract() }
         }
         #endif
         .onChange(of: scenePhase) { _, value in
@@ -202,7 +263,7 @@ public struct StressRootView: View {
 
     private var syncNote: String? {
         #if os(iOS)
-        model.mode == .synthetic ? watchDemo.syncState.note : nil
+        watchDemo.syncState.note
         #else
         nil
         #endif
@@ -244,6 +305,8 @@ public struct StressRootView: View {
                         .font(.subheadline).foregroundStyle(.secondary).padding(.top, 16)
                     // RQ-040. Teaches how to read the numbers on this page; never judges them.
                     GuideLink(nil).padding(.top, 10)
+                    // RQ-025. The core daily action: say how stressed you feel right now.
+                    FeelingCard(model: model).padding(.top, 28)
                     if current.baseline != nil || (!gauge.isVisible && current.value != nil) {
                         DisclosureGroup("查看比較依據") {
                             VStack(alignment: .leading, spacing: 10) {
@@ -263,6 +326,17 @@ public struct StressRootView: View {
                         }
                         .font(.subheadline)
                         .padding(.top, 12)
+                    }
+                    // BR-23. With nothing read yet, the one thing to do is allow read access.
+                    if model.mode == .appleHealth, !dashboard.paused,
+                       dashboard.lastSuccessfulSyncAt == nil || current.status == .noVisibleSamples || current.status == .sourceUnavailable {
+                        Button { Task { await model.requestAccess() } } label: {
+                            Label("允許讀取 Apple 健康", systemImage: "heart.text.clipboard")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(model.busy)
+                        .padding(.top, 16)
+                        if let message = model.accessMessage { Text(message).font(.footnote).foregroundStyle(.secondary).padding(.top, 6) }
                     }
                     if dashboard.paused || current.status == .noVisibleSamples || current.status == .sourceUnavailable ||
                         dashboard.storageFailed || current.status == .unavailable {
@@ -348,38 +422,8 @@ public struct StressRootView: View {
                         .accessibilityAddTraits(.isHeader)
                     Text(band == nil ? "每個點是一筆 HRV 量測，單位是毫秒。" : "每個點是一筆量測，淡色帶是你平常的範圍。")
                         .font(.subheadline).foregroundStyle(.secondary).padding(.top, 8)
-                    TrendChart(days: dashboard.days, band: band).padding(.top, 24)
-                    Divider().padding(.top, 28)
-                    Text("量測紀錄").font(.headline).padding(.top, 20)
-                    if dashboard.history.isEmpty {
-                        Text("這段期間還沒有量測紀錄。").foregroundStyle(.secondary).padding(.top, 12)
-                    } else {
-                        LazyVStack(alignment: .leading, spacing: 12) {
-                            ForEach(dashboard.history) { item in
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(item.summary).font(.subheadline.weight(.semibold))
-                                    Text(item.measuredAt.map { DisplayTime.text($0, now: Date()) } ?? String(localized: "量測時間不可用"))
-                                        .font(.subheadline).foregroundStyle(.secondary)
-                                    DisclosureGroup("查看量測細節") {
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            Text(item.reason.explanation)
-                                            if let value = item.value {
-                                                Text("HRV \(value.formatted(.number.precision(.fractionLength(0...1)))) 毫秒")
-                                            }
-                                            if let baseline = item.baseline { BaselineSummary(baseline: baseline) }
-                                            Text("評估時間 \(item.calculatedAt.formatted(date: .abbreviated, time: .shortened))")
-                                            Text("評估版本 \(item.specVersion)")
-                                        }
-                                        .font(.footnote)
-                                        .padding(.top, 6)
-                                    }
-                                    .font(.subheadline)
-                                }
-                                Divider()
-                            }
-                        }
-                        .padding(.top, 12)
-                    }
+                    TrendChart(days: dashboard.days, band: band, feelings: model.feelings).padding(.top, 24)
+                    // 2026-12-13 (owner). Only the 7-day chart; assessments stay in the local snapshot (AC-013).
                 } else {
                     if model.busy { ProgressView("載入資料").padding(.top, 40) }
                     else { Text("目前無法開啟本機資料。").padding(.top, 40) }
@@ -409,7 +453,7 @@ private struct SourceLine: View {
                 .accessibilityIdentifier("sourceLine")
         case .appleHealth:
             // BR-11 (M3). A snapshot is never presented as just updated: say when it was last read.
-            Text(SourceText.appleHealth(lastRead: lastRead, now: Date()))
+            Text(SourceText.appleHealth(lastRead: lastRead, now: Date()) + (syncNote.map { " · " + $0 } ?? ""))
                 .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("sourceLine")
         }
@@ -432,6 +476,64 @@ private struct DataSourceNote: View {
         case .appleHealth:
             Label("資料來源：Apple 健康", systemImage: "heart.text.clipboard")
                 .font(.subheadline).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// RQ-025, BR-25 (ADR-010). Five buttons; a tap saves. Tags are optional afterwards. Nothing is judged or reminded.
+private struct FeelingCard: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("記錄現在的感受").font(.headline).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 10) {
+                ForEach(Array(FeelingEntry.levels), id: \.self) { level in
+                    Button { Task { await model.recordFeeling(level) } } label: {
+                        Text("\(level)").font(.title3.weight(.semibold)).monospacedDigit()
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("感受 \(level)")
+                    .accessibilityIdentifier("feeling.level.\(level)")
+                }
+            }
+            HStack {
+                Text("1 " + FeelingText.lowEnd)
+                Spacer()
+                Text("5 " + FeelingText.highEnd)
+            }
+            .font(.caption).foregroundStyle(.secondary)
+            if model.feelingFailed {
+                Text("剛剛沒存成功，請再點一次。").font(.footnote).foregroundStyle(.secondary)
+            }
+            if let entry = model.lastFeeling {
+                Text("已記下 " + FeelingText.entry(entry, now: Date()))
+                    .font(.subheadline)
+                    .accessibilityIdentifier("feeling.saved")
+                Text("想多記一點的話（可不選）").font(.footnote).foregroundStyle(.secondary)
+                ForEach(FeelingTag.Group.allCases, id: \.self) { group in
+                    HStack(spacing: 8) {
+                        Text(FeelingText.title(group)).font(.caption).foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
+                        ForEach(FeelingTag.allCases.filter { $0.group == group }, id: \.self) { tag in
+                            let on = entry.tags.contains(tag)
+                            Button {
+                                var tags = entry.tags
+                                if on { tags.remove(tag) } else { tags.insert(tag) }
+                                Task { await model.setTags(tags, for: entry) }
+                            } label: {
+                                Text(FeelingText.title(tag)).font(.caption)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(on ? Color.accentColor : Color.secondary)
+                            .accessibilityAddTraits(on ? .isSelected : [])
+                            .accessibilityIdentifier("feeling.tag.\(tag.rawValue)")
+                        }
+                    }
+                }
+                Button("刪除這筆", role: .destructive) { Task { await model.deleteFeeling(entry) } }
+                    .font(.footnote)
+            }
         }
     }
 }
@@ -543,7 +645,7 @@ private struct SampleLine: View {
                 }
                 Text(DisplayTime.text(sample.end, now: Date())).font(.footnote).foregroundStyle(.secondary)
             } else {
-                Text("目前沒有可顯示的量測").font(.subheadline).foregroundStyle(.secondary)
+                Text("暫無資料").font(.subheadline).foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -597,6 +699,7 @@ private struct BaselineSummary: View {
 private struct TrendChart: View {
     let days: [TrendDay]
     let band: (lower: Double, upper: Double, median: Double?)?
+    var feelings: [FeelingEntry] = []
     @Environment(\.colorScheme) private var scheme
     @ScaledMetric(relativeTo: .body) private var height = 220
 
@@ -621,6 +724,13 @@ private struct TrendChart: View {
                              series: String(localized: "量測分組 \(index + 1)"), isOpenDay: day.isOpen)
             }
         }
+    }
+
+    /// BR-12, AC-019. The chart's text equivalent, now that the record list is gone.
+    private func chartSummary(_ points: [Point]) -> String {
+        guard let low = points.map(\.value).min(), let high = points.map(\.value).max() else { return String(localized: "近 7 天沒有 HRV 量測") }
+        let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1))
+        return String(localized: "近 7 天共 \(points.count) 筆 HRV 量測，介於 \(low.formatted(format)) 到 \(high.formatted(format)) 毫秒")
     }
 
     private func yDomain(_ points: [Point]) -> ClosedRange<Double> {
@@ -676,11 +786,40 @@ private struct TrendChart: View {
             .chartLegend(Set(points.map(\.series)).count > 1 ? .visible : .hidden)
             .chartYAxisLabel("毫秒")
             .frame(height: height)
-            .accessibilityHidden(true)
+            .accessibilityElement()
+            .accessibilityLabel(chartSummary(points))
+            .accessibilityIdentifier("trendChart")
         } else {
             Text("這段時間還沒有可顯示的量測。").foregroundStyle(.secondary)
         }
 
+        // RQ-025, BR-25. Feelings on their own lane under the HRV points: same days, not joined, no colour meaning.
+        if let first = days.first, let last = days.last {
+            let shown = feelings.filter { $0.recordedAt >= first.date && $0.recordedAt <= last.end }
+            if !shown.isEmpty {
+                Text("你記下的感受（1 很輕鬆 · 5 壓力很大）").font(.footnote).foregroundStyle(.secondary).padding(.top, 16)
+                Chart(shown) { entry in
+                    PointMark(x: .value("記錄時間", entry.recordedAt), y: .value("感受", entry.level))
+                        .symbol(.square)
+                        .foregroundStyle(palette.ink)
+                        .annotation(position: .top, spacing: 2) {
+                            Text("\(entry.level)").font(.caption2).foregroundStyle(palette.secondary)
+                        }
+                }
+                .chartXScale(domain: first.date...last.end)
+                .chartYScale(domain: 0.5...5.5)
+                .chartYAxis { AxisMarks(values: [1, 5]) { _ in AxisValueLabel() } }
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .day)) { _ in
+                        AxisValueLabel(format: .dateTime.month(.defaultDigits).day())
+                    }
+                }
+                .frame(height: 90)
+                .accessibilityElement()
+                .accessibilityLabel(shown.map { FeelingText.entry($0, now: Date()) }.joined(separator: "，"))
+                .accessibilityIdentifier("feelingLane")
+            }
+        }
         ForEach(days) { day in
             if day.samples.isEmpty {
                 let date = day.date.formatted(.dateTime.month(.defaultDigits).day())
@@ -691,16 +830,7 @@ private struct TrendChart: View {
         if let last = days.last, last.isOpen, !last.samples.isEmpty {
             Text("今日資料仍可能更新。").font(.footnote).foregroundStyle(.secondary)
         }
-        if !points.isEmpty {
-            DisclosureGroup("查看量測清單") {
-                LazyVStack(alignment: .leading, spacing: 6) {
-                    ForEach(points) { point in
-                        let time = point.date.formatted(date: .abbreviated, time: .shortened)
-                        Text("\(time) · \(point.value.formatted(.number.precision(.fractionLength(0...1)))) ms · \(point.series)")
-                    }
-                }.font(.footnote)
-            }
-        }
+
     }
 }
 
@@ -787,13 +917,6 @@ private struct SettingsView: View {
             Section("資料來源") {
                 DataSourceNote(mode: model.mode)
                 if model.mode == .appleHealth {
-                    Button("切換至示範資料") { Task { await model.select(.synthetic) } }
-                        .disabled(model.busy)
-                } else if model.canUseAppleHealth {
-                    Button("切換至 Apple 健康") { Task { await model.select(.appleHealth) } }
-                        .disabled(model.busy)
-                }
-                if model.mode == .appleHealth {
                     // M2, BR-01. Must list every type HealthKitProvider requests; privacy_audit checks the match.
                     Text("僅請求讀取 HRV、心率、靜息心率、心跳序列、步數、呼吸率與血氧飽和度。")
                     Button("請求 Apple 健康讀取權限") { Task { await model.requestAccess() } }
@@ -873,7 +996,7 @@ private struct SettingsView: View {
             Button("清除並暫停匯入", role: .destructive) { Task { await model.clear() } }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("這會清除 App 的本機量測、基準及同步進度。")
+            Text("這會清除 App 的本機量測、基準、同步進度和你記下的感受。")
         }
     }
 }
